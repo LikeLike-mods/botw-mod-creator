@@ -1,6 +1,7 @@
 ﻿# botw-mod-creator
 
-Ver 0.0.06 \
+Ver 0.0.09 \
+BETTER UI!
 - What you can do for now?
   - Modify existing weapons ans test it in game
 

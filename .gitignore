@@ -1,4 +1,5 @@
 sortie/
+projects/
 /comparaison.py
 __pycache__/
 *.pyc

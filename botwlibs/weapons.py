@@ -19,7 +19,7 @@ class Weapon:
 
 
 
-    def _get(self, field_id) -> bool:
+    def get(self, field_id) -> bool:
         f = self._fields[field_id]
         value = _unwarp(self._params.objects[f["section"]].params[f["param"]])
         if f["type"] == "int":
@@ -28,7 +28,7 @@ class Weapon:
             return float(value)
         return bool(value)
 
-    def _set(self, field_id, value):
+    def set(self, field_id, value):
         f = self._fields[field_id]
         if f["type"] in ("int", "float"):
             if value < f["min"] or value > f["max"]:
@@ -51,7 +51,7 @@ class Weapon:
         fields = self.__dict__.get("_fields", {})
 
         if name in fields:
-            self._set(name, value)
+            self.set(name, value)
         else:
             object.__setattr__(self, name, value)
 
@@ -59,7 +59,7 @@ class Weapon:
     def describe(self):
         return "\n".join(
 
-            f"{f['label']} : {self._get(fid)}  ({f['description']})"
+            f"{f['label']} : {self.get(fid)}  ({f['description']})"
             for fid, f in self._fields.items()
 
         )
