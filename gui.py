@@ -20,21 +20,22 @@ class App(tk.Tk):
 
         self.all_weapons = list_weapons()
         self.fields = load_fields()
-        self.weapon = None
+        self.modified = set()
+        self.weapons = {}
         self.entries = {}
 
-        self._build_left()
-        self._build_right()
-        self._build_bottom()
+        self.build_left()
+        self.build_right()
+        self.build_bottom()
 
 
-    def _build_left(self):
+    def build_left(self):
         left = ttk.Frame(self, padding=10)
         left.grid(row=0, column=0, sticky="ns")
         ttk.Label(left, text="Weapons").pack(anchor="w")
 
         self.search = tk.StringVar()
-        self.search.trace_add("write", lambda *args: self._filter())
+        self.search.trace_add("write", lambda *args: self.filter())
         ttk.Entry(left, textvariable=self.search).pack(fill="x")
 
         frame = ttk.Frame(left)
@@ -52,10 +53,10 @@ class App(tk.Tk):
         self.listbox.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
 
-        self.listbox.bind("<<ListboxSelect>>", self._on_select)
-        self._filter()
+        self.listbox.bind("<<ListboxSelect>>", self.on_select)
+        self.filter()
 
-    def _filter(self):
+    def filter(self):
         text = self.search.get().lower()
         self.listbox.delete(0, "end")
 
@@ -64,7 +65,7 @@ class App(tk.Tk):
                 self.listbox.insert("end", name)
 
     # --- right : wepons ---
-    def _build_right(self):
+    def build_right(self):
 
         self.columnconfigure(1, weight= 1)
         
@@ -75,9 +76,10 @@ class App(tk.Tk):
 
         for i, f in enumerate(self.fields, start=1):
             ttk.Label(right, text=f["label"]).grid(row=2 * i - 1, column=0, sticky="w")
+
             if f["type"] == "bool":
-                var = tk.StringVar(value="False")
-                ttk.Combobox(right, textvariable=var, values=["True", "False"], state="readonly", width=10).grid(
+                var = tk.BooleanVar(value=False)
+                ttk.Checkbutton(right, variable=var, width=10).grid(
                     row=2*i-1,
                     column=1,
                     sticky="w",
@@ -103,7 +105,7 @@ class App(tk.Tk):
             self.entries[f["id"]] = var
 
     # --- Bootom: name of mod + button ---
-    def _build_bottom(self):
+    def build_bottom(self):
         bottom = ttk.Frame(self, padding=10)
 
         bottom.grid(row=1, 
@@ -120,11 +122,26 @@ class App(tk.Tk):
         ttk.Button(bottom, text="Genereted the mod", command=self.generate).pack(
             side="left", padx=6
         )
+        ttk.Button(bottom, 
+                   text="Add to mod", 
+                   command=self.add_to_mod).pack(side="left", padx=6)
         self.status = ttk.Label(bottom, text="")
         self.status.pack(side="left", padx=10)
 
+
+    def get_weapon(self, name):
+
+        if name not in self.weapons:
+            self.weapons[name] = Weapon(name)
+
+        return self.weapons[name]
+
+
+
+
+
     # --- actions ---
-    def _on_select(self, event):
+    def on_select(self, event):
         selection = self.listbox.curselection()
 
         if not selection:
@@ -133,7 +150,8 @@ class App(tk.Tk):
         name = self.listbox.get(selection[0])
 
         try:
-            self.weapon = Weapon(name)
+            self.weapon = self.get_weapon(name)
+            
         except Exception as e:
             messagebox.showerror("Error", f"Impossiblity to open {name} :\n{e}")
             return
@@ -141,51 +159,67 @@ class App(tk.Tk):
         self.title_label.config(text=name)
 
         for f in self.fields:
+            var = self.entries[f["id"]]
             try:
                 value = self.weapon.get(f["id"])
             except Exception:
-                value = ""  # don't exist for a weapon
+                value = None  #don't exist
 
-            self.entries[f["id"]].set(str(value))
+            if f["type"] == "bool":
+                var.set(bool(value))
+            else:
+                var.set("" if value is None else str(value))
 
         self.status.config(text="")
 
-    def generate(self):
+
+    def apply_fields(self):
+        changed = False
+        for f in self.fields:
+            var = self.entries[f["id"]]
+            try:
+                current = self.weapon.get(f["id"])
+            except Exception:
+                continue  #weapon don't exist
+
+            if f["type"] == "bool":
+                if var.get() != current:
+                    self.weapon.set(f["id"], var.get())
+                    changed = True
+                continue
+
+            text = var.get().strip()
+            if text == "" or text == str(current):
+                continue
+            value = int(text) if f["type"] == "int" else float(text)
+            self.weapon.set(f["id"], value)
+            changed = True
+        return changed
+
+    def add_to_mod(self):
         if self.weapon is None:
             messagebox.showinfo("Info", "Choose a weapon")
             return
         try:
-            for f in self.fields:
-                text = self.entries[f["id"]].get().strip()
-                if text == "":
-                    continue
-                try:
-                    current = str(self.weapon.get(f["id"]))
-                except Exception:
-                    continue
-                if text == current:
-                    continue  # don't touch what we have do
-
-
-                if f["type"] == "int":
-                    value = int(text)
-                elif f["type"] == "bool":
-                    bool(text)
-                else:
-                    float(text)
-                    
-                self.weapon.set(f["id"], value)
-
-            name = self.mod_name.get().strip() or "MyMod"
-            mod_dir = create_mod_folder(name, "Mod created with BOTW Mod Creator")
-            out = self.weapon.save(mod_dir)
-
+            if self.apply_fields():
+                self.modified.add(self.weapon.name)
         except ValueError as e:
-            messagebox.showerror("Forbbiden value", str(e))
+            messagebox.showerror("Invalid value", str(e))
             return
-        
-        self.status.config(text=f"Writed : {out}")
+        names = ", ".join(sorted(self.modified))
+        self.status.config(text=f"In the mod ({len(self.modified)}): {names}")
 
+    def generate(self):
+        if not self.modified:
+            messagebox.showinfo("Info", "No weapon in the mod yet. Use 'Add to mod' first.")
+            return
+
+        name = self.mod_name.get().strip() or "MyMod"
+        mod_dir = create_mod_folder(name, "Mod created with BOTW Mod Creator")
+        for weapon_name in sorted(self.modified):
+            self.weapons[weapon_name].save(mod_dir)
+
+        self.status.config(text=f"Written: {len(self.modified)} weapon(s) in {mod_dir}")
 
 if __name__ == "__main__":
     App().mainloop()
