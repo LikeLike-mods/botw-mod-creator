@@ -2,7 +2,6 @@ from pathlib import Path
 import oead
 
 from .paths import find_file
-from .modbuilder import create_mod_folder
 from .data.game_paths import OUTPUT
 
 
@@ -38,10 +37,8 @@ class ActorPack:
         """
         Save the file
         """
-        if mod_dir is None:
-            dest = OUTPUT
-        else:
-            dest = Path(mod_dir) / "content" / "Actor" / "Pack"
+        
+        dest = Path(mod_dir) / "content" / "Actor" / "Pack"
         dest.mkdir(parents=True, exist_ok= True)
         
         alignment, data = self.writer.write()

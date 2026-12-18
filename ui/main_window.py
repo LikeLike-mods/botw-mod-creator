@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
-from botwlibs.paths import UPDATE
+from botwlibs.data.game_paths import UPDATE
 from botwlibs.weapons import Weapon
 from botwlibs.weapon_fields import load_fields
 from core.project import Project, PROJECTS_DIR
