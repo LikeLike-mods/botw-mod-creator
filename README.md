@@ -1,6 +1,6 @@
 ﻿# botw-mod-creator
 
-Ver 0.0.10 
+Ver 0.0.12 
 
 # What you can do for now?
   - Modify existing weapons and test it in game
