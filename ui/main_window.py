@@ -115,29 +115,41 @@ class App(tk.Tk):
         self.build_fields()
 
     def build_fields(self):
-        """(Re)construit les champs d'après le type choisi."""
+        """(Re)construit les champs d'après le type choisi, un onglet par groupe."""
         for child in self.fields_frame.winfo_children():
             child.destroy()
         self.entries = {}
 
-        for i, f in enumerate(self.fields):
-            ttk.Label(self.fields_frame, text=f["label"]).grid(
-                row=2 * i, column=0, sticky="w"
-            )
-            if f["type"] == "bool":
-                var = tk.BooleanVar(value=False)
-                ttk.Checkbutton(self.fields_frame, variable=var).grid(
-                    row=2 * i, column=1, sticky="w", padx=8
+        # Regrouper les champs par "group" (dans l'ordre d'apparition)
+        groups = {}
+        for f in self.fields:
+            groups.setdefault(f.get("group", "General"), []).append(f)
+
+        notebook = ttk.Notebook(self.fields_frame)
+        notebook.pack(fill="x")
+
+        for group_name, group_fields in groups.items():
+            tab = ttk.Frame(notebook, padding=10)
+            notebook.add(tab, text=group_name)
+
+            for i, f in enumerate(group_fields):
+                ttk.Label(tab, text=f["label"]).grid(
+                    row=2 * i, column=0, sticky="w"
                 )
-            else:
-                var = tk.StringVar()
-                ttk.Entry(self.fields_frame, textvariable=var, width=12).grid(
-                    row=2 * i, column=1, sticky="w", padx=8
-                )
-            ttk.Label(
-                self.fields_frame, text=f["description"], foreground="gray", wraplength=450
-            ).grid(row=2 * i + 1, column=0, columnspan=2, sticky="w", pady=(0, 6))
-            self.entries[f["id"]] = var
+                if f["type"] == "bool":
+                    var = tk.BooleanVar(value=False)
+                    ttk.Checkbutton(tab, variable=var).grid(
+                        row=2 * i, column=1, sticky="w", padx=8
+                    )
+                else:
+                    var = tk.StringVar()
+                    ttk.Entry(tab, textvariable=var, width=12).grid(
+                        row=2 * i, column=1, sticky="w", padx=8
+                    )
+                ttk.Label(
+                    tab, text=f["description"], foreground="gray", wraplength=450
+                ).grid(row=2 * i + 1, column=0, columnspan=2, sticky="w", pady=(0, 6))
+                self.entries[f["id"]] = var
 
     # ---------- bas : projet + génération ----------
     def build_bottom(self):

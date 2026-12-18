@@ -4,6 +4,7 @@
   "prefix": "Weapon_",
   "params_file": "Actor/GeneralParamList/{gparam}.bgparamlist",
   "fields": [
+
     {
       "id": "attack",
       "section": "Attack",
@@ -11,9 +12,11 @@
       "type": "int",
       "min": 0,
       "max": 9999,
+      "group": "Combat",
       "label": "Damage",
       "description": "Damage of the weapon"
     },
+
     {
       "id": "durability",
       "section": "General",
@@ -21,39 +24,11 @@
       "type": "int",
       "min": 1,
       "max": 9999,
+      "group": "Combat",
       "label": "Durability",
       "description": "Durability of the weapon"
     },
-    {
-      "id": "sell_price",
-      "section": "Item",
-      "param": "SellingPrice",
-      "type": "int",
-      "min": 0,
-      "max": 99999,
-      "label": "Selling Price",
-      "description": "Selling Price of the weapon"
-    },
-    {
-      "id": "buy_price",
-      "section": "Item",
-      "param": "BuyingPrice",
-      "type": "int",
-      "min": 0,
-      "max": 99999,
-      "label": "Buying Price",
-      "description": "Buying Price of the weapon"
-    },
-    {
-      "id": "throw_range",
-      "section": "WeaponCommon",
-      "param": "ThrowRange",
-      "type": "float",
-      "min": 0,
-      "max": 100,
-      "label": "Throw Range",
-      "description": "Throw Range of the weapon"
-    },
+
     {
       "id": "guard_power",
       "section": "WeaponCommon",
@@ -61,9 +36,23 @@
       "type": "int",
       "min": 0,
       "max": 999,
+      "group": "Combat",
       "label": "Guard Power",
       "description": "Shields only"
     },
+
+    {
+      "id": "throw_range",
+      "section": "WeaponCommon",
+      "param": "ThrowRange",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "group": "Combat",
+      "label": "Throw Range",
+      "description": "Throw Range of the weapon"
+    },
+
     {
       "id": "blue_chance",
       "section": "WeaponCommon",
@@ -71,16 +60,46 @@
       "type": "float",
       "min": 0,
       "max": 100,
+      "group": "Combat",
       "label": "Sharp Weapon Percentage",
       "description": "Probability for a blue modifier to appear"
     },
+
+    {
+      "id": "sell_price",
+      "section": "Item",
+      "param": "SellingPrice",
+      "type": "int",
+      "min": 0,
+      "max": 99999,
+      "group": "Economy",
+      "label": "Selling Price",
+      "description": "Selling Price of the weapon"
+    },
+
+    {
+      "id": "buy_price",
+      "section": "Item",
+      "param": "BuyingPrice",
+      "type": "int",
+      "min": 0,
+      "max": 99999,
+      "group": "Economy",
+      "label": "Buying Price",
+      "description": "Buying Price of the weapon"
+    },
+
     {
       "id": "npc_terror",
       "section": "WeaponCommon",
       "param": "IsNotOnTerrorHold",
       "type": "bool",
+      "min": 0,
+      "max": 1,
+      "group": "Misc",
       "label": "Npc Terror",
-      "description": " NPCs will shake in fear when you wield this weapon near them"
+      "description": "NPCs will shake in fear when you wield this weapon near them"
     }
+
   ]
 }
