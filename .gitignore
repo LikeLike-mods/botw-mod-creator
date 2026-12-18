@@ -1,5 +1,7 @@
 sortie/
+explore_out/
 projects/
+/explore.py
 /comparaison.py
 __pycache__/
 *.pyc

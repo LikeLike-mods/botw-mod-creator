@@ -2,7 +2,7 @@
   "type": "weapon",
   "label": "Weapons",
   "prefix": "Weapon_",
-  "params_file": "Actor/GeneralParamList/{name}.bgparamlist",
+  "params_file": "Actor/GeneralParamList/{gparam}.bgparamlist",
   "fields": [
     {
       "id": "attack",

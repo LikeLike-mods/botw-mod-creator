@@ -1,9 +1,10 @@
 ﻿# botw-mod-creator
 
-Ver 0.0.14
+Ver 0.0.15
 
 # What you can do for now?
   - Modify existing weapons and test it in game
+  - Modify basic variable of an enemy
 
 ## Install
 1. pip install oead

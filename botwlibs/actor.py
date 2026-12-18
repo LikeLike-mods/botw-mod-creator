@@ -21,7 +21,13 @@ class Actor:
         self._fields = {f["id"]: f for f in self.definition["fields"]}
 
         self.pack = ActorPack(name)
-        self._path = self.definition["params_file"].format(name=name)
+
+
+        # L'ActorLink dit quel fichier de paramètres généraux utiliser
+        link = self.pack.get_params(f"Actor/ActorLink/{name}.bxml")
+        self.gparam = str(link.objects["LinkTarget"].params["GParamUser"])
+
+        self._path = self.definition["params_file"].format(name=name, gparam=self.gparam)
         self._params = self.pack.get_params(self._path)
 
     def get(self, field_id):
