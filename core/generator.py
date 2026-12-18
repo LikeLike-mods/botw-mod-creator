@@ -1,19 +1,14 @@
 from botwlibs.modbuilder import create_mod_folder
-from botwlibs.weapons import Weapon
+from botwlibs.  actor import Actor
 
 
-def _build_weapon(element, mod_dir):
+def _build_element(element, mod_dir):
     """Applique les changements d'une arme et écrit son pack dans le mod."""
-    weapon = Weapon(element.actor)
+    actor = Actor(element.type, element.actor)
     for field_id, value in element.changes.items():
-        weapon.set(field_id, value)   # la validation min/max se fait ici
-    return weapon.save(mod_dir)
+        actor.set(field_id, value)   # la validation min/max se fait ici
+    return actor.save(mod_dir)
 
-
-# Un constructeur par type d'élément : on en ajoutera d'autres plus tard
-BUILDERS = {
-    "weapon": _build_weapon,
-}
 
 
 class BuildReport:
@@ -41,12 +36,8 @@ def generate(project, description=""):
     )
 
     for element in project.elements:
-        builder = BUILDERS.get(element.type)
-        if builder is None:
-            report.errors.append((element.actor, f"Type inconnu : {element.type}"))
-            continue
         try:
-            report.written.append(builder(element, report.mod_dir))
+            report.written.append(_build_element(element, report.mod_dir))
         except KeyError as e:
             report.errors.append((element.actor, f"Champ inconnu : {e}"))
         except Exception as e:

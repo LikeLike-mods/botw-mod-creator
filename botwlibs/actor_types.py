@@ -10,6 +10,9 @@ def load_type(type_name):
 
     path = _DIR / f"{type_name}.json"
 
+    if not path.exists():
+        raise ValueError(f"Type inconnu : {type_name}")
+
     return json.loads(path.read_text(encoding="utf-8"))
 
 
