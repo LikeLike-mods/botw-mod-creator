@@ -80,6 +80,14 @@ Copyright (C) 2026 LikeLike-mods
   Names and texts are © Nintendo.
 - [oead](https://github.com/zeldamods/oead) (GPLv2+): reading and writing game files.
 
+## About this project
+
+I built this tool with the help of an AI assistant I chose what it does,
+tested every feature in the game (Cemu), and I maintain it. 
+Features marked "to test in game" are not confirmed yet.
+
+if you don't like assisted project with Ai, pass your way, don't crash on me, pass your way
+
 
 # Enjoy!
 
