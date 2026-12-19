@@ -12,9 +12,16 @@ TITLE_EMPTY = "Choose an item on the left"
 
 
 def list_actors(definition):
-    """Liste les acteurs d'un type, d'après son préfixe (ex. Weapon_)."""
+    """Liste les acteurs d'un type, d'après son ou ses préfixes (ex. Weapon_)."""
+    prefixes = definition["prefix"]
+    if isinstance(prefixes, str):
+        prefixes = [prefixes]
+
     folder = UPDATE / "Actor" / "Pack"
-    return sorted(p.stem for p in folder.glob(f"{definition['prefix']}*.sbactorpack"))
+    names = set()
+    for prefix in prefixes:
+        names.update(p.stem for p in folder.glob(f"{prefix}*.sbactorpack"))
+    return sorted(names)
 
 
 def parse_value(field, text):

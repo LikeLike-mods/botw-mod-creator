@@ -2,6 +2,7 @@ import string
 
 import oead
 
+from .actorinfo import info_key
 from .actorpack import ActorPack
 from .actor_types import load_type
 
@@ -41,6 +42,7 @@ class Actor:
 
         self._loaded = {}      # clé de fichier -> paramètres lus (à la demande)
         self._dirty = set()    # fichiers réellement modifiés
+        self.info_changes = {}
 
     # ---------- gestion des fichiers ----------
     def _path(self, key):
@@ -103,8 +105,12 @@ class Actor:
         key = self._file_key(f)
         params = self._params(key)
         new_value = oead.aamp.Parameter(_TYPES[f["type"]](value))
+        
         self._object(params, f).params[f["param"]] = new_value
         self._dirty.add(key)
+
+        if key == MAIN and f.get("info", True):
+            self.info_changes[info_key(f)] = value
 
     def describe(self):
         lines = []

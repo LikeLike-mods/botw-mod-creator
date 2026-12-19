@@ -1,13 +1,15 @@
 from botwlibs.modbuilder import create_mod_folder
-from botwlibs.  actor import Actor
+from botwlibs.actor import Actor
+from botwlibs.actorinfo import write_actorinfo
 
 
 def _build_element(element, mod_dir):
-    """Applique les changements d'une arme et écrit son pack dans le mod."""
     actor = Actor(element.type, element.actor)
+
     for field_id, value in element.changes.items():
-        actor.set(field_id, value)   # la validation min/max se fait ici
-    return actor.save(mod_dir)
+        actor.set(field_id, value)
+
+    return actor.save(mod_dir), actor.info_changes
 
 
 
@@ -35,12 +37,22 @@ def generate(project, description=""):
         project.name, description or "Mod created with BOTW Mod Creator"
     )
 
+    info_changes = {}
     for element in project.elements:
         try:
-            report.written.append(_build_element(element, report.mod_dir))
+            path, changes = _build_element(element, report.mod_dir)
+            report.written.append(path)
+            if changes:
+                info_changes[element.actor] = changes
         except KeyError as e:
             report.errors.append((element.actor, f"Champ inconnu : {e}"))
         except Exception as e:
             report.errors.append((element.actor, str(e)))
+
+    if info_changes:
+        try:
+            write_actorinfo(report.mod_dir, info_changes)
+        except Exception as e:
+            report.errors.append(("ActorInfo", str(e)))
 
     return report
