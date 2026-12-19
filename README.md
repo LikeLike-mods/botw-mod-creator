@@ -82,11 +82,12 @@ Copyright (C) 2026 LikeLike-mods
 
 ## About this project
 
-I built this tool with the help of an AI assistant I chose what it does,
-tested every feature in the game (Cemu), and I maintain it. 
+I built this tool with the help of an AI assistant (Claude). I chose what it does,
+tested its main features in the game (Cemu), and I maintain it.
 Features marked "to test in game" are not confirmed yet.
 
-if you don't like assisted project with Ai, pass your way, don't crash on me, pass your way
+If you prefer not to use AI-assisted projects, that's completely fine, no hard feelings
+If you find a bug, please open an issue and I'll look into it
 
 
 # Enjoy!
