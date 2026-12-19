@@ -3,6 +3,10 @@
   "label": "Enemies",
   "prefix": "Enemy_",
   "params_file": "Actor/GeneralParamList/{gparam}.bgparamlist",
+  "files": {
+    "damage": "Actor/DamageParam/{DamageParamUser}.bdmgparam",
+    "drop": "Actor/DropTable/{DropTableUser}.bdrop"
+  },
   "fields": [
 
     {
@@ -171,6 +175,57 @@
       "group": "Behavior",
       "label": "Guard against arrows",
       "description": "Can guard against arrows"
+    },
+
+    {
+      "id": "sword_rate",
+      "file": "damage",
+      "list": "damage_param",
+      "section": "DamageRate",
+      "param": "Sword",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "group": "Damage taken",
+      "label": "Sword damage multiplier",
+      "description": "Multiplier applied to sword damage (to test in game)"
+    },
+
+    {
+      "id": "weakpoint_ratio",
+      "file": "damage",
+      "list": "damage_param",
+      "section": "Parameters",
+      "param": "WeakPointRatio",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "group": "Damage taken",
+      "label": "Weak point multiplier",
+      "description": "Damage multiplier on the weak point, like the head (to test in game)"
+    },
+    {
+      "id": "drop_item",
+      "file": "drop",
+      "section": "Normal",
+      "param": "ItemName01",
+      "type": "str64",
+      "choices": "items",
+      "group": "Drops",
+      "label": "First drop (item)",
+      "description": "Name of the item dropped by the first table"
+    },
+    {
+      "id": "drop_chance",
+      "file": "drop",
+      "section": "Normal",
+      "param": "ItemProbability01",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "group": "Drops",
+      "label": "Main drop (chance %)",
+      "description": "Probability of the main drop"
     }
 
   ]

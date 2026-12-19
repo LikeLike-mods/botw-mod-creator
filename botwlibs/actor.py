@@ -1,16 +1,23 @@
+import string
+
 import oead
 
 from .actorpack import ActorPack
 from .actor_types import load_type
 
 _TYPES = {
-    "int": oead.S32,
-    "float": oead.F32,
-    "bool": bool
-}
+    "int": oead.S32, 
+    "float": oead.F32, 
+    "bool": bool,
+    "str64": oead.FixedSafeString64
+    }
+
+MAIN = "main"   # nom interne du fichier principal (params_file)
+
 
 def _unwrap(value):
     return getattr(value, "v", value)
+
 
 class Actor:
     def __init__(self, type_name, name):
@@ -22,17 +29,63 @@ class Actor:
 
         self.pack = ActorPack(name)
 
-
-        # L'ActorLink dit quel fichier de paramètres généraux utiliser
+        # L'ActorLink dit quel fichier utiliser pour chaque rôle
         link = self.pack.get_params(f"Actor/ActorLink/{name}.bxml")
-        self.gparam = str(link.objects["LinkTarget"].params["GParamUser"])
+        self._link = link.objects["LinkTarget"]
+        self.gparam = str(self._link.params["GParamUser"])
 
-        self._path = self.definition["params_file"].format(name=name, gparam=self.gparam)
-        self._params = self.pack.get_params(self._path)
+        # Les modèles de chemins : le fichier principal + les fichiers extra
+        self._templates = {MAIN: self.definition["params_file"]}
+        self._templates.update(self.definition.get("files", {}))
 
+        self._loaded = {}      # clé de fichier -> paramètres lus (à la demande)
+        self._dirty = set()    # fichiers réellement modifiés
+
+    # ---------- gestion des fichiers ----------
+    def _path(self, key):
+        """Construit le chemin d'un fichier en remplaçant les {...}."""
+        template = self._templates[key]
+        values = {}
+        for _, field_name, _, _ in string.Formatter().parse(template):
+            if not field_name:
+                continue
+            if field_name == "name":
+                values[field_name] = self.name
+            elif field_name == "gparam":
+                values[field_name] = self.gparam
+            else:
+                values[field_name] = str(self._link.params[field_name])
+        return template.format(**values)
+
+    def _params(self, key):
+        """Lit un fichier de paramètres une seule fois, quand on en a besoin."""
+        if key not in self._loaded:
+            self._loaded[key] = self.pack.get_params(self._path(key))
+        return self._loaded[key]
+
+    def _file_key(self, field):
+        return field.get("file", MAIN)
+
+
+    def _object(self, params, field):
+        """
+        Trouve la section d'un champ, en descendant dans les sous-listes si besoin.
+        """
+        node = params
+        if field.get("list"):
+            for name in field["list"].split("/"):
+                node = node.lists[name]
+        return node.objects[field["section"]]
+
+    # ---------- lecture / écriture des champs ----------
     def get(self, field_id):
         f = self._fields[field_id]
-        value = _unwrap(self._params.objects[f["section"]].params[f["param"]])
+        params = self._params(self._file_key(f))
+        raw = self._object(params, f).params[f["param"]]
+
+        if f["type"] == "str64":
+            return str(raw)
+        value = _unwrap(raw)
         if f["type"] == "int":
             return int(value)
         if f["type"] == "float":
@@ -46,15 +99,23 @@ class Actor:
                 raise ValueError(f"{f['label']} must be between {f['min']} and {f['max']}.")
             value = int(value) if f["type"] == "int" else float(value)
 
-        self._params.objects[f["section"]].params[f["param"]] = _TYPES[f["type"]](value)
+        key = self._file_key(f)
+        params = self._params(key)
+        new_value = oead.aamp.Parameter(_TYPES[f["type"]](value))
+        self._object(params, f).params[f["param"]] = new_value
+        self._dirty.add(key)
 
     def describe(self):
-        return "\n".join(
-            f"{f['label']} : {self.get(fid)}  ({f['description']})"
-            for fid, f in self._fields.items()
-        )
+        lines = []
+        for fid, f in self._fields.items():
+            try:
+                lines.append(f"{f['label']} : {self.get(fid)}  ({f['description']})")
+            except Exception:
+                lines.append(f"{f['label']} : (indisponible pour cet acteur)")
+        return "\n".join(lines)
 
     def save(self, mod_dir):
-        self.pack.set_params(self._path, self._params)
+        # On ne réécrit dans le pack que les fichiers vraiment modifiés
+        for key in self._dirty:
+            self.pack.set_params(self._path(key), self._loaded[key])
         return self.pack.save(mod_dir)
-

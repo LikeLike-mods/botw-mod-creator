@@ -4,6 +4,7 @@ from tkinter import ttk, messagebox, filedialog
 from botwlibs.data.game_paths import UPDATE
 from botwlibs.actor import Actor
 from botwlibs.actor_types import all_types
+from botwlibs.names import item_choices, item_to_text, item_from_text, is_known_item
 from core.project import Project, PROJECTS_DIR
 from core.generator import generate
 
@@ -134,18 +135,29 @@ class App(tk.Tk):
 
             for i, f in enumerate(group_fields):
                 ttk.Label(tab, text=f["label"]).grid(
-                    row=2 * i, column=0, sticky="w"
-                )
+                    row=2 * i, 
+                    column=0, 
+                    sticky="w")
+
                 if f["type"] == "bool":
                     var = tk.BooleanVar(value=False)
                     ttk.Checkbutton(tab, variable=var).grid(
-                        row=2 * i, column=1, sticky="w", padx=8
-                    )
+                        row=2 * i, 
+                        column=1, 
+                        sticky="w", 
+                        padx=8)
+                    
+                elif f.get("choices") == "items":
+                    var = tk.StringVar()
+                    ttk.Combobox(
+                        tab, textvariable=var, values=item_choices(), width=45
+                    ).grid(row=2 * i, column=1, sticky="w", padx=8)
                 else:
                     var = tk.StringVar()
                     ttk.Entry(tab, textvariable=var, width=12).grid(
                         row=2 * i, column=1, sticky="w", padx=8
                     )
+
                 ttk.Label(
                     tab, text=f["description"], foreground="gray", wraplength=450
                 ).grid(row=2 * i + 1, column=0, columnspan=2, sticky="w", pady=(0, 6))
@@ -199,8 +211,11 @@ class App(tk.Tk):
 
             if f["type"] == "bool":
                 var.set(bool(value))
+            elif f.get("choices") == "items" and value is not None:
+                var.set(item_to_text(value))
             else:
                 var.set("" if value is None else str(value))
+
         self.status.config(text="")
 
     def apply_to_project(self):
@@ -224,9 +239,20 @@ class App(tk.Tk):
                     value = var.get()
                 else:
                     text = var.get().strip()
+
                     if text == "":
                         continue
-                    value = parse_value(f, text)
+
+                    if f.get("choices") == "items":
+                        value = item_from_text(text)
+                        if not is_known_item(value):
+                            raise ValueError(f"Unknown item: {value}")
+                        
+                    elif f["type"] == "str64":
+                        value = text
+                    else:
+                        value = parse_value(f, text)
+                        
                 updates.append((f["id"], value, original))
         except ValueError as e:
             messagebox.showerror("Invalid value", str(e))
