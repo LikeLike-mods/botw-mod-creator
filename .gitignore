@@ -1,12 +1,15 @@
 sortie/
 explore_out/
 projects/
+/diff_info.py
 /explore.py
 /scan_food.py
 /verif_food.py
 /verif_info.py
 /explore_info.py
 /scan_values.py
+/verif.py
+/test.py
 /comparaison.py
 __pycache__/
 *.pyc

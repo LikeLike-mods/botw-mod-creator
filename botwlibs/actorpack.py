@@ -1,3 +1,10 @@
+"""Reading and writing actor packs (``.sbactorpack`` files).
+
+An actor pack is a Yaz0-compressed SARC archive. It contains the
+parameter files (AAMP format) of one actor: stats, drops, damage, links...
+"""
+
+
 from pathlib import Path
 import oead
 
@@ -6,10 +13,22 @@ from .data.game_paths import OUTPUT
 
 
 class ActorPack:
+    """
+    One actor pack from the game, opened so that it can be edited.
+    
+    Parameter files are read with ``get_params``, replaced with ``set_params``
+    (in memory only), and everything is written to a mod folder with ``save``.
+    """
     def __init__(self, name):
-        """
-        Prends le param 'name'
-        """
+        """Open the pack of an actor.
+
+        Args:
+            name: Actor name, e.g. ``"Weapon_Sword_001"``.
+
+        Raises:
+            FileNotFoundError: If the pack is not in the update or the base game.
+        """        
+
         self.name = name
 
         path = find_file(f"Actor/Pack/{name}.sbactorpack")
@@ -21,21 +40,36 @@ class ActorPack:
 
 
     def get_params(self, internal_path : Path):
-        """
-        Lit un fichier de params AAMP à l'interieur du pack
+        """Read a parameter file (AAMP) stored inside the pack.
+
+        Args:
+            internal_path: Path inside the archive,
+                e.g. ``"Actor/GeneralParamList/Weapon_Sword_001.bgparamlist"``.
+
+        Returns:
+            An ``oead.aamp.ParameterIO`` that can be read and modified.
         """
         data = bytes(self.archive.get_file(internal_path).data)
         return oead.aamp.ParameterIO.from_binary(data)
 
     def set_params(self, internal_path : Path, params):
-        """
-        Remplace un fichier de paramètres dans le pack (en mémoire)
-        """
-        self.writer.files[internal_path] = params.to_binary()
+     """Replace a parameter file inside the pack.
 
-    def save(self, mod_dir = None):
+        The change only lives in memory until ``save`` is called.
+
+        Args:
+            internal_path: Path inside the archive.
+            params: The ``oead.aamp.ParameterIO`` to store there.
         """
-        Save the file
+
+    def save(self, mod_dir):
+        """Write the pack to ``<mod_dir>/content/Actor/Pack/<name>.sbactorpack``.
+
+        Args:
+            mod_dir: Folder of the mod being generated.
+
+        Returns:
+            The path of the file that was written.
         """
         
         dest = Path(mod_dir) / "content" / "Actor" / "Pack"

@@ -1,3 +1,12 @@
+"""The main window (Tkinter).
+
+Left: the type menu and the list of actors. Right: the fields of the selected
+actor, one tab per group. Bottom: project buttons and mod generation.
+The window contains no game logic: it relies on ``botwlibs`` (reading the
+game) and ``core`` (project and generation).
+"""
+
+
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
@@ -12,7 +21,15 @@ TITLE_EMPTY = "Choose an item on the left"
 
 
 def list_actors(definition):
-    """Liste les acteurs d'un type, d'après son ou ses préfixes (ex. Weapon_)."""
+    """List the actors that belong to a type, from the packs in the game's update.
+
+    An actor belongs to a type if its name starts with one of the type's
+    ``prefix`` values (a single text or a list of texts).
+
+    Returns:
+        A sorted list of actor names.
+    """
+
     prefixes = definition["prefix"]
     if isinstance(prefixes, str):
         prefixes = [prefixes]
@@ -25,7 +42,16 @@ def list_actors(definition):
 
 
 def parse_value(field, text):
-    """Texte -> valeur du bon type, avec vérification des limites."""
+    """Turn the text typed in a field into a number, and check its limits.
+
+    Args:
+        field: The field definition (``type``, ``min``, ``max``, ``label``).
+        text: What the user typed.
+
+    Raises:
+        ValueError: If the text is not a number, or is outside ``min``/``max``.
+    """
+
     value = int(text) if field["type"] == "int" else float(text)
     if value < field["min"] or value > field["max"]:
         raise ValueError(
@@ -35,7 +61,20 @@ def parse_value(field, text):
 
 
 class App(tk.Tk):
+    """The application window.
+
+    Main attributes:
+        project: The ``Project`` being edited.
+        definition: The type currently shown (weapon, enemy...).
+        current: Internal name of the selected actor, or ``None``.
+        shown: Internal names of the actors in the list, in display order.
+        entries: ``{field_id: tkinter variable}`` for the fields on screen.
+        cache: Actors already opened, so they are read from the game only once.
+    """
+
     def __init__(self):
+        """Create the window, an empty project, and the three areas of the interface."""
+
         super().__init__()
         self.title("BOTW Mod Creator")
         self.geometry("950x560")
@@ -57,6 +96,8 @@ class App(tk.Tk):
 
     # ---------- gauche : type + liste des acteurs ----------
     def build_left(self):
+        """Build the left side: type menu, search box and list of actors."""
+
         left = ttk.Frame(self, padding=10)
         left.grid(row=0, column=0, sticky="ns")
 
@@ -85,6 +126,11 @@ class App(tk.Tk):
         self.refresh_list()
 
     def refresh_list(self):
+        """Fill the list with the actors that match the search text.
+
+        An actor that is part of the project is marked with a dot.
+        """
+
         text = self.search.get().lower()
         self.listbox.delete(0, "end")
         self.shown = []
@@ -96,6 +142,8 @@ class App(tk.Tk):
                 self.shown.append(name)
 
     def on_type_change(self, event):
+        """Called when another type is chosen: reload its actors and rebuild the fields."""
+
         self.definition = self.types[self.type_box.current()]
         self.fields = self.definition["fields"]
         self.all_actors = list_actors(self.definition)
@@ -106,6 +154,8 @@ class App(tk.Tk):
 
     # ---------- droite : champs de l'acteur ----------
     def build_right(self):
+        """Build the right side: title, fields, and the Apply / Reset buttons."""
+
         right = ttk.Frame(self, padding=10)
         right.grid(row=0, column=1, sticky="nsew")
 
@@ -124,7 +174,12 @@ class App(tk.Tk):
         self.build_fields()
 
     def build_fields(self):
-        """(Re)construit les champs d'après le type choisi, un onglet par groupe."""
+        """(Re)build the input fields of the current type, one tab per ``group``.
+
+        The widget depends on the field: a check box for booleans, a read-only
+        drop-down for ``options``, an editable drop-down for ``choices: items``,
+        and a text box otherwise.
+        """
         for child in self.fields_frame.winfo_children():
             child.destroy()
         self.entries = {}
@@ -180,6 +235,8 @@ class App(tk.Tk):
 
     # ---------- bas : projet + génération ----------
     def build_bottom(self):
+        """Build the bottom bar: mod name and the Open / Save / Generate buttons."""
+
         bottom = ttk.Frame(self, padding=10)
         bottom.grid(row=1, column=0, columnspan=2, sticky="ew")
 
@@ -196,12 +253,19 @@ class App(tk.Tk):
 
     # ---------- actions ----------
     def get_actor(self, name):
+        """Return the ``Actor`` with this name, reading it from the game only once."""
+
         key = (self.definition["type"], name)
         if key not in self.cache:
             self.cache[key] = Actor(self.definition["type"], name)
         return self.cache[key]
 
     def on_select(self, event):
+        """Called when an actor is clicked: show its values in the fields.
+
+        A value already changed in the project is shown instead of the game's.
+        A field that does not exist for this actor is left empty.
+        """
         selection = self.listbox.curselection()
         if not selection:
             return
@@ -234,6 +298,12 @@ class App(tk.Tk):
         self.status.config(text="")
 
     def apply_to_project(self):
+        """Store the values typed in the fields as changes of the project.
+
+        Everything is checked first, so nothing is stored if one value is invalid.
+        A value equal to the game's is not a change: it is removed from the project.
+        """
+
         if self.current is None:
             messagebox.showinfo("Info", "Choose an item first.")
             return
@@ -290,7 +360,7 @@ class App(tk.Tk):
         self.status.config(text=f"{count} item(s) in the project")
 
     def reset_current(self):
-        """Annule toutes les modifications de l'acteur affiché."""
+        """Cancel every change made to the selected actor."""
         if self.current is None:
             return
         type_name = self.definition["type"]
@@ -304,11 +374,15 @@ class App(tk.Tk):
         self.status.config(text=f"{len(self.project.elements)} item(s) in the project")
 
     def save_project(self):
+        """Save the project as a JSON file, using the mod name as project name."""
+
         self.project.name = self.mod_name.get().strip() or "MyMod"
         path = self.project.save()
         self.status.config(text=f"Project saved: {path.name}")
 
     def open_project(self):
+        """Ask for a project file and load it."""
+
         path = filedialog.askopenfilename(
             initialdir=PROJECTS_DIR, filetypes=[("Project", "*.json")]
         )
@@ -322,6 +396,8 @@ class App(tk.Tk):
         self.status.config(text=f"Opened: {self.project.name}")
 
     def generate_mod(self):
+        """Generate the mod of the project and report the result to the user."""
+
         self.project.name = self.mod_name.get().strip() or "MyMod"
         report = generate(self.project)
         self.project.save()

@@ -1,3 +1,11 @@
+"""Updating ``ActorInfo.product.sbyml``.
+
+ActorInfo is a catalogue of every actor of the game. The menus (inventory,
+item descriptions) read their numbers from it instead of loading the actor
+packs. So when a value that is shown in a menu is changed in a pack, the
+same value must also be written here, or the menu keeps showing the old one.
+"""
+
 import oead
 from pathlib import Path
 
@@ -5,7 +13,15 @@ from .paths import find_file
 
 
 def info_key(field):
-    """Clé ActorInfo d'un champ : section (1re lettre en minuscule) + paramètre."""
+    """Return the ActorInfo key that matches a field.
+
+    By default it is the section name (first letter in lower case) followed
+    by the parameter name: ``Item`` + ``SellingPrice`` gives
+    ``itemSellingPrice``. A field can override it with ``info_key``.
+
+    Args:
+        field: A field definition from a type's JSON file.
+    """
     if "info_key" in field:
         return field["info_key"]
     section = field["section"]
@@ -13,9 +29,25 @@ def info_key(field):
 
 
 def write_actorinfo(mod_dir, changes):
-    """Écrit ActorInfo.product.sbyml dans le mod.
+    """Write a modified ``ActorInfo.product.sbyml`` into the mod.
 
-    changes : {nom_acteur: {clé_info: valeur}}
+    The original file is read from the game, the given values are changed,
+    and the result is written to ``<mod_dir>/content/Actor``. Keys that do not
+    exist in an actor's entry are ignored. The file is written in big endian,
+    the format of the Wii U version (Cemu).
+
+    Note: the mod gets a full copy of this file, so another mod that also
+    changes it will conflict with this one.
+
+    Args:
+        mod_dir: Folder of the mod being generated.
+        changes: ``{actor_name: {actor_info_key: value}}``.
+
+    Returns:
+        The path of the file that was written.
+
+    Raises:
+        FileNotFoundError: If the game's ActorInfo cannot be found.
     """
     source = find_file("Actor/ActorInfo.product.sbyml")
     if source is None:
