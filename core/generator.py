@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """Turning a project into a mod: one modified pack per actor, plus ActorInfo."""
 
 from botwlibs.modbuilder import create_mod_folder

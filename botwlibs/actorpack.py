@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """Reading and writing actor packs (``.sbactorpack`` files).
 
 An actor pack is a Yaz0-compressed SARC archive. It contains the

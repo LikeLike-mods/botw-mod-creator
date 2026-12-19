@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """The project: the list of changes the user wants to make.
 
 A project is saved as a JSON file in the ``projects`` folder and later

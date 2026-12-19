@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """
 Locating game files inside the user's game dump.
 

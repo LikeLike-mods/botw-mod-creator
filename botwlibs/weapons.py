@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """Shortcut class for weapons."""
 
 
@@ -10,9 +11,9 @@ class Weapon(Actor):
     The fields come from ``botwlibs/data/types/weapon.json``.
     """
     def __init__(self, name):
-     """Open a weapon.
-     
-    Args:
-        name: Actor name, e.g. ``"Weapon_Sword_001"``.
-    """
-    super().__init__("weapon", name)
+        """Open a weapon.
+        
+        Args:
+            name: Actor name, e.g. ``"Weapon_Sword_001"``.
+        """
+        super().__init__("weapon", name)

@@ -1,15 +1,86 @@
 ﻿# botw-mod-creator
 
-Ver 0.0.20
+A simple graphical tool to modify items and enemies in *The Legend of the Zelda:
+Breath of the Wild* (Wii U / Cemu) **without editing game files by hand**.
 
-# What you can do for now?
-  - Modify existing weapons and test it in game
-  - Modify basic variable of an enemy
+Pick an item, change a few values, generate a mod, play.
 
-## Install
-1. pip install oead
-2. ADD YOUR OWN PATH FROM YOUR GAME!!! /
-In botwlibs/data/game_-_paths.py (OUTPUT, GAME & UPDATE!)
+**Ver 0.0.20**
+
+## What you can edit
+
+| Type | Examples of editable values |
+|---|---|
+| Weapons (swords, bows, shields...) | Damage, durability, guard power, prices, throw range |
+| Enemies | Health, speed, attack power, guard chance, damage taken, drops |
+| Armors | Defence, effect and effect level, armor set, prices |
+| Food and ingredients | Health restored, effect, effect level and duration, prices |
+
+Damage, defence and health restored also update the values shown in the
+inventory menus.
+
+## Requirements
+
+- Python 3.10 or newer
+- `pip install oead`
+- Your **own** dump of Breath of the Wild (Wii U) with the game and the update.
+  **This tool does not include any game files.**
+- Cemu
 
 
-Run main.py and enjoy!
+## Setup
+
+Open `botwlibs/data/game_paths.py` and set:
+
+- `GAME`: the `content` folder of the base game
+- `UPDATE`: the `content` folder of the update
+- `OUTPUT`: the folder where your mods will be created
+
+
+## Usage
+
+```
+python main.py
+```
+
+1. Choose a **type** (Weapons, Enemies, Armors, Food).
+2. Select an item in the list (use the search box)
+3. Change the values in the tabs, then click **Apply to project**
+4. Enter a **mod name** and click **Generate mod**.
+5. Enable the generated mod as a graphic pack in Cemu, and restart the game
+
+You can also **Save project** and **Open project** to come back to your changes later.
+"Reset this item" cancels all changes made to the selected item.
+
+## Known limitations
+
+- **Texts are not modified** Names and descriptions are stored in the game's
+  language files, which this tool does not edit yet.
+- **Other mods:** the generated mod contains a full `ActorInfo.product.sbyml`.
+  If another mod changes the same file, only one of them will apply. 
+  Tools such as BCML exist to merge mods; compatibility with them has not been tested
+- **Wii U / Cemu only.** The Switch version is not supported
+- Some descriptions in the tool are marked "to test in game": the effect of those values has not been confirmed
+- It only **modifies** existing items. Creating new items is not supported yet.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE.md).
+
+This project is not affiliated with or endorsed by Nintendo. *The Legend of Zelda* and
+*Breath of the Wild* are trademarks of Nintendo. This tool does not contain any game files:
+you need your own copy of the game.
+
+Copyright (C) 2026 LikeLike-mods
+
+## Credits
+
+- `botwlibs/data/botw_names.json`: actor and item names, from
+  [MrCheeze/botw-tools](https://github.com/MrCheeze/botw-tools).
+  Names and texts are © Nintendo.
+- [oead](https://github.com/zeldamods/oead) (GPLv2+): reading and writing game files.
+
+
+# Enjoy!
+
+

@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """In-game names of actors and items, read from ``data/botw_names.json``.
 
 The game identifies things with internal names (``Item_Enemy_30``).

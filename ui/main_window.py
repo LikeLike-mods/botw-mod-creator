@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """The main window (Tkinter).
 
 Left: the type menu and the list of actors. Right: the fields of the selected

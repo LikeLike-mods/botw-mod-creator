@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """Creating the folder of a mod, in the format of a Cemu graphic pack."""
 
 from pathlib import Path

@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """Updating ``ActorInfo.product.sbyml``.
 
 ActorInfo is a catalogue of every actor of the game. The menus (inventory,

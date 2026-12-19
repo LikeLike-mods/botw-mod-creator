@@ -1,3 +1,4 @@
+# Copyright (C) 2026 LikeLike-mods — GPL-3.0-or-later
 """The generic ``Actor`` class: reads and edits the values of any actor.
 
 What can be edited is not written in the code but in the JSON file of the
