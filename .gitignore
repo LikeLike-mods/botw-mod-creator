@@ -2,6 +2,8 @@ sortie/
 explore_out/
 projects/
 /explore.py
+/explore_info.py
+/scan_values.py
 /comparaison.py
 __pycache__/
 *.pyc

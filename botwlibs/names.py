@@ -1,8 +1,10 @@
 import json
+import re
 from pathlib import Path
 
 _FILE = Path(__file__).parent / "data" / "botw_names.json"
 _NAMES = json.loads(_FILE.read_text(encoding="utf-8"))
+_INTERNAL = re.compile(r"^[A-Za-z]+_\d+$")   # ex. « Armor_001 » : pas un vrai nom
 
 
 def _is_drop_item(key, name):
@@ -38,3 +40,25 @@ def item_from_text(text):
 
 def is_known_item(key):
     return key in _NAMES
+
+
+_INTERNAL = re.compile(r"^[A-Za-z]+_\d+$")   # ex. « Armor_001 » : pas un vrai nom
+
+
+def actor_label(actor):
+    """
+    Nom affiché d'un acteur : « Hylian Hood (Armor_001_Head) ».
+
+    Si la table n'a pas de nom utilisable, on garde le nom interne.
+    """
+    name = _NAMES.get(actor)
+    if (
+        not name
+        or name == actor
+        or name == "???"
+        or "/" in name              # plusieurs noms possibles (ex. toutes les variantes de Bokoblin)
+        or "[NUMBER]" in name       # modèle de texte
+        or _INTERNAL.match(name)    # nom technique, pas un nom de jeu
+    ):
+        return actor
+    return f"{name} ({actor})"

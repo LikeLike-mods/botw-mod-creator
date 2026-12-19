@@ -9,6 +9,7 @@ _TYPES = {
     "int": oead.S32, 
     "float": oead.F32, 
     "bool": bool,
+    "str32" : oead.FixedSafeString32,
     "str64": oead.FixedSafeString64
     }
 
@@ -83,7 +84,7 @@ class Actor:
         params = self._params(self._file_key(f))
         raw = self._object(params, f).params[f["param"]]
 
-        if f["type"] == "str64":
+        if f["type"] in ("str32","str64"):
             return str(raw)
         value = _unwrap(raw)
         if f["type"] == "int":

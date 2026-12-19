@@ -1,6 +1,6 @@
 ﻿# botw-mod-creator
 
-Ver 0.0.17
+Ver 0.0.18
 
 # What you can do for now?
   - Modify existing weapons and test it in game
@@ -8,7 +8,7 @@ Ver 0.0.17
 
 ## Install
 1. pip install oead
-2. ADD YOUR OWN PATH FROM YOUR GAME!!!
+2. ADD YOUR OWN PATH FROM YOUR GAME!!! /
 In botwlibs/data/game_-_paths.py (OUTPUT, GAME & UPDATE!)
 
 

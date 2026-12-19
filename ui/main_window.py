@@ -4,7 +4,7 @@ from tkinter import ttk, messagebox, filedialog
 from botwlibs.data.game_paths import UPDATE
 from botwlibs.actor import Actor
 from botwlibs.actor_types import all_types
-from botwlibs.names import item_choices, item_to_text, item_from_text, is_known_item
+from botwlibs.names import item_choices, item_to_text, item_from_text, is_known_item, actor_label
 from core.project import Project, PROJECTS_DIR
 from core.generator import generate
 
@@ -69,7 +69,7 @@ class App(tk.Tk):
 
         frame = ttk.Frame(left)
         frame.pack(fill="both", expand=True, pady=5)
-        self.listbox = tk.Listbox(frame, width=32, height=20, exportselection=False)
+        self.listbox = tk.Listbox(frame, width=46, height=20, exportselection=False)
         scroll = ttk.Scrollbar(frame, command=self.listbox.yview)
         self.listbox.config(yscrollcommand=scroll.set)
         self.listbox.pack(side="left", fill="both", expand=True)
@@ -82,9 +82,10 @@ class App(tk.Tk):
         self.listbox.delete(0, "end")
         self.shown = []
         for name in self.all_actors:
-            if text in name.lower():
+            label = actor_label(name)
+            if text in label.lower():
                 mark = "● " if self.project.find(self.definition["type"], name) else "   "
-                self.listbox.insert("end", mark + name)
+                self.listbox.insert("end", mark + label)
                 self.shown.append(name)
 
     def on_type_change(self, event):
@@ -109,9 +110,9 @@ class App(tk.Tk):
         self.fields_frame = ttk.Frame(right)
         self.fields_frame.pack(fill="x")
 
-        ttk.Button(
-            right, text="Apply to project", command=self.apply_to_project
-        ).pack(anchor="w", pady=10)
+        ttk.Button(right, text="Apply to project", command=self.apply_to_project).pack(anchor="w", pady=10)
+
+        ttk.Button(right, text="Reset this item", command=self.reset_current).pack(anchor="w")
 
         self.build_fields()
 
@@ -146,6 +147,13 @@ class App(tk.Tk):
                         column=1, 
                         sticky="w", 
                         padx=8)
+
+                elif f.get("options"):
+                    var = tk.StringVar()
+                    ttk.Combobox(
+                        tab, textvariable=var, values=f["options"],
+                        state="readonly", width=35
+                    ).grid(row=2 * i, column=1, sticky="w", padx=8)
                     
                 elif f.get("choices") == "items":
                     var = tk.StringVar()
@@ -198,7 +206,7 @@ class App(tk.Tk):
             return
 
         self.current = name
-        self.title_label.config(text=name)
+        self.title_label.config(text=actor_label(name))
         element = self.project.find(self.definition["type"], name)
         changes = element.changes if element else {}
 
@@ -243,16 +251,22 @@ class App(tk.Tk):
                     if text == "":
                         continue
 
-                    if f.get("choices") == "items":
+                    if f.get("options"):
+                        value = text
+                        if value not in f["options"]:
+                            raise ValueError(f"Invalid value for {f['label']}: {value}")
+                        
+                    elif f.get("choices") == "items":
                         value = item_from_text(text)
+
                         if not is_known_item(value):
                             raise ValueError(f"Unknown item: {value}")
                         
-                    elif f["type"] == "str64":
+                    elif f["type"] in ("str32", "str64"):
                         value = text
                     else:
                         value = parse_value(f, text)
-                        
+
                 updates.append((f["id"], value, original))
         except ValueError as e:
             messagebox.showerror("Invalid value", str(e))
@@ -267,6 +281,20 @@ class App(tk.Tk):
         self.refresh_list()
         count = len(self.project.elements)
         self.status.config(text=f"{count} item(s) in the project")
+
+    def reset_current(self):
+        """Annule toutes les modifications de l'acteur affiché."""
+        if self.current is None:
+            return
+        type_name = self.definition["type"]
+        for f in self.fields:
+            self.project.remove_change(type_name, self.current, f["id"])
+
+        self.refresh_list()
+        if self.current in self.shown:
+            self.listbox.selection_set(self.shown.index(self.current))
+            self.on_select(None)   # recharge les valeurs d'origine
+        self.status.config(text=f"{len(self.project.elements)} item(s) in the project")
 
     def save_project(self):
         self.project.name = self.mod_name.get().strip() or "MyMod"

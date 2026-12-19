@@ -1,0 +1,210 @@
+{
+  "type": "armor",
+  "label": "Armors",
+  "prefix": "Armor_",
+  "params_file": "Actor/GeneralParamList/{gparam}.bgparamlist",
+  "fields": [
+
+    {
+      "id": "stars",
+      "section": "Armor",
+      "param": "StarNum",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "group": "Stats",
+      "label": "Stars",
+      "description": "Star rank of the armor piece (to test in game)"
+    },
+
+    {
+      "id": "defence",
+      "section": "Armor",
+      "param": "DefenceAddLevel",
+      "type": "int",
+      "min": 0,
+      "max": 999,
+      "group": "Stats",
+      "label": "Defence",
+      "description": "Defence value of the armor piece (to test in game)"
+    },
+
+    {
+      "id": "sell_price",
+      "section": "Item",
+      "param": "SellingPrice",
+      "type": "int",
+      "min": 0,
+      "max": 99999,
+      "group": "Economy",
+      "label": "Selling Price",
+      "description": "Selling price of the armor piece"
+    },
+
+    {
+      "id": "buy_price",
+      "section": "Item",
+      "param": "BuyingPrice",
+      "type": "int",
+      "min": 0,
+      "max": 99999,
+      "group": "Economy",
+      "label": "Buying Price",
+      "description": "Buying price of the armor piece"
+    },
+
+    {
+      "id": "effect_level",
+      "section": "ArmorEffect",
+      "param": "EffectLevel",
+      "type": "int",
+      "min": 0,
+      "max": 3,
+      "group": "Effects",
+      "label": "Effect level",
+      "description": "Strength of the armor's effect, only useful if the piece has an effect (to test in game)"
+    },
+
+    {
+      "id": "ancient_power_up",
+      "section": "ArmorEffect",
+      "param": "AncientPowUp",
+      "type": "bool",
+      "min": 0,
+      "max": 1,
+      "group": "Effects",
+      "label": "Ancient power up",
+      "description": "Boosts ancient weapons (to test in game)"
+    },
+
+    {
+      "id": "climb_waterfall",
+      "section": "ArmorEffect",
+      "param": "EnableClimbWaterfall",
+      "type": "bool",
+      "min": 0,
+      "max": 1,
+      "group": "Effects",
+      "label": "Climb waterfalls",
+      "description": "Allows climbing waterfalls (to test in game)"
+    },
+
+    {
+      "id": "spin_attack",
+      "section": "ArmorEffect",
+      "param": "EnableSpinAttack",
+      "type": "bool",
+      "min": 0,
+      "max": 1,
+      "group": "Effects",
+      "label": "Spin attack",
+      "description": "Enables the spin attack (to test in game)"
+    },
+
+    {
+      "id": "set_bonus",
+      "section": "SeriesArmor",
+      "param": "EnableCompBonus",
+      "type": "bool",
+      "min": 0,
+      "max": 1,
+      "group": "Set",
+      "label": "Set bonus",
+      "description": "Enables the bonus for wearing the whole set (to test in game)"
+    },
+
+    {
+      "id": "effect_type",
+      "section": "ArmorEffect",
+      "param": "EffectType",
+      "type": "str32",
+      "options": [
+        "None",
+        "AttackUp",
+        "ClimbSpeed",
+        "ClimbSpeedAndBeamPowerUp",
+        "Quietness",
+        "ResistAncient",
+        "ResistBurn",
+        "ResistBurnAndResistAncient",
+        "ResistCold",
+        "ResistColdAndResistAncient",
+        "ResistElectric",
+        "ResistElectricAndResistAncient",
+        "ResistFreeze",
+        "ResistHot",
+        "ResistHotAndWakeWind",
+        "ResistLightning",
+        "SandMove",
+        "SnowMove",
+        "SwimSpeed",
+        "SwimSpeedAndResistAncient"
+      ],
+      "group": "Effects",
+      "label": "Effect",
+      "description": "Special effect of the armor piece (to test in game)"
+    },
+
+    {
+      "id": "series_type",
+      "section": "SeriesArmor",
+      "param": "SeriesType",
+      "type": "str32",
+      "options": [
+        "Amber",
+        "AmiiboFirstHero",
+        "AmiiboMajorasMask",
+        "AmiiboOcarinaOfTime",
+        "AmiiboSkywardSword",
+        "AmiiboTwilightPrincess",
+        "AmiiboWindWaker",
+        "Ancient",
+        "Black",
+        "Bokoblin",
+        "Climb",
+        "Collaboration",
+        "Desert",
+        "Dia",
+        "Gerudo",
+        "GerudoCloth",
+        "Goron",
+        "Hero",
+        "Hylia",
+        "HyliaArmor",
+        "Korok",
+        "Lizalfos",
+        "Lynel",
+        "Majora",
+        "Midna",
+        "Moriblin",
+        "Naked",
+        "Old",
+        "Opal",
+        "Phantom",
+        "PhantomGanon",
+        "Power",
+        "Ravio",
+        "Rito",
+        "RoyalGuard",
+        "Rubber",
+        "Ruby",
+        "Sapphire",
+        "SheikMask",
+        "Sheikah",
+        "Snow",
+        "Stalfos",
+        "Thunder",
+        "Tingle",
+        "Topaz",
+        "WindWaker",
+        "Winter",
+        "Zant",
+        "Zora"
+      ],
+      "group": "Set",
+      "label": "Armor set",
+      "description": "Set this piece belongs to, used for the set bonus (to test in game)"
+    }
+
+  ]
+}
