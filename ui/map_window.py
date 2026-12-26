@@ -3,8 +3,10 @@
 
 import tkinter as tk
 from collections import Counter, defaultdict
-from tkinter import ttk
+from tkinter import ttk, messagebox
 
+
+from botwlibs.actor_types import type_of
 from botwlibs.mapdata import COLUMNS, CELL, X_MIN, Z_MIN, all_units, read_unit
 from botwlibs.names import actor_label
 
@@ -41,6 +43,9 @@ class MapWindow(tk.Toplevel):
         self.scale, self.ox, self.oy = 0.05, 0.0, 0.0
         self._press = self._last = (0, 0)
         self._moved = False
+
+        self.app = parent       # la fenêtre principale
+        self.selected = None    # dernier objet cliqué sur la carte
 
         self.build_left()
         self.build_canvas()
@@ -82,6 +87,10 @@ class MapWindow(tk.Toplevel):
                               wraplength=300, justify="left")
         ttk.Button(left, text="Fit view", command=self.reset_view).pack(anchor="w")
         self.info.pack(anchor="w", pady=6)
+
+        self.edit_button = ttk.Button(left, text="Edit in main window",
+                                      state="disabled", command=self.edit_selected)
+        self.edit_button.pack(anchor="w")
 
     def build_canvas(self):
         self.canvas = tk.Canvas(self, bg="#1e1e1e", highlightthickness=0)
@@ -277,7 +286,22 @@ class MapWindow(tk.Toplevel):
         if not hits:
             return
         o = self.items[hits[-1]]
+
+        self.selected = o
+        self.edit_button.config(state="normal" if type_of(o.name) else "disabled")
+
         self.info.config(text=(f"{actor_label(o.name)}\n"
                                f"x = {o.x:.1f}   y = {o.y:.1f}   z = {o.z:.1f}\n"
                                f"square {o.unit} ({o.kind})\n"
                                f"HashId {o.hash_id}"))
+
+    def edit_selected(self):
+        """Show the selected object in the main window's editor."""
+        o = self.selected
+        if o is None:
+            return
+        if self.app.goto_actor(type_of(o.name), o.name):
+            self.app.lift()
+        else:
+            messagebox.showinfo("Map", f"{o.name} cannot be found in the main window's list.",
+                                parent=self)

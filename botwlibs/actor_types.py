@@ -46,3 +46,19 @@ def all_types():
     """
     return [json.loads(p.read_text(encoding="utf-8"))
             for p in sorted(_DIR.glob("*.json"))]
+
+def type_of(actor_name):
+    """Guess the type of an actor (``"weapon"``, ``"enemy"``...) from its name.
+
+    Uses the ``prefix`` of every type definition.
+
+    Returns:
+        The type name, or ``None`` if no type covers this actor.
+    """
+    for definition in all_types():
+        prefixes = definition["prefix"]
+        if isinstance(prefixes, str):
+            prefixes = [prefixes]
+        if actor_name.startswith(tuple(prefixes)):
+            return definition["type"]
+    return None

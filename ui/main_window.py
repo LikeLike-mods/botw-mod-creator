@@ -334,6 +334,30 @@ class App(tk.Tk):
                     self.format_value(field, new),
                 ))
 
+    def goto_actor(self, type_name, actor):
+        """Select an actor in the list, changing the type if needed.
+
+        Returns:
+            ``True`` if the actor was found and selected.
+        """
+        index = next((i for i, t in enumerate(self.types) if t["type"] == type_name), None)
+        if index is None:
+            return False
+        if self.definition["type"] != type_name:
+            self.type_box.current(index)
+            self.on_type_change(None)
+        self.search.set("")
+        self.only_modified.set(False)
+        self.refresh_list()
+        if actor not in self.shown:
+            return False
+        position = self.shown.index(actor)
+        self.listbox.selection_clear(0, "end")
+        self.listbox.selection_set(position)
+        self.listbox.see(position)
+        self.on_select(None)
+        return True
+
     def open_map(self):
         """Open the map window (or bring it to the front if it is already open)."""
         if self.map_window is not None and self.map_window.winfo_exists():
