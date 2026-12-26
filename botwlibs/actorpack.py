@@ -54,7 +54,7 @@ class ActorPack:
         return oead.aamp.ParameterIO.from_binary(data)
 
     def set_params(self, internal_path : Path, params):
-     """Replace a parameter file inside the pack.
+        """Replace a parameter file inside the pack.
 
         The change only lives in memory until ``save`` is called.
 
@@ -62,6 +62,7 @@ class ActorPack:
             internal_path: Path inside the archive.
             params: The ``oead.aamp.ParameterIO`` to store there.
         """
+        self.writer.files[str(internal_path)] = params.to_binary()
 
     def save(self, mod_dir):
         """Write the pack to ``<mod_dir>/content/Actor/Pack/<name>.sbactorpack``.

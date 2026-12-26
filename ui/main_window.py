@@ -91,6 +91,8 @@ class App(tk.Tk):
         self.current = None  # nom de l'acteur affiché
         self.shown = []      # noms affichés dans la liste (même ordre)
         self.entries = {}
+        self.dirty = False
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.geometry("1280x560")
 
         self.model_cache = {}
@@ -100,6 +102,12 @@ class App(tk.Tk):
         self.build_left()
         self.build_right()
         self.build_bottom()
+
+    def report_callback_exception(self, exc, value, tb):
+        """Called by Tkinter when a button or event handler fails."""
+        import traceback
+        traceback.print_exception(exc, value, tb)
+        messagebox.showerror("Unexpected error", f"{exc.__name__}: {value}")
 
     # ---------- gauche : type + liste des acteurs ----------
     def build_left(self):
@@ -398,6 +406,7 @@ class App(tk.Tk):
                 self.project.set_change(type_name, self.current, field_id, value)
 
         self.refresh_list()
+        self.dirty = True
         count = len(self.project.elements)
         self.status.config(text=f"{count} item(s) in the project")
 
@@ -408,6 +417,7 @@ class App(tk.Tk):
         type_name = self.definition["type"]
         for f in self.fields:
             self.project.remove_change(type_name, self.current, f["id"])
+            self.dirty = True
 
         self.refresh_list()
         if self.current in self.shown:
@@ -415,11 +425,30 @@ class App(tk.Tk):
             self.on_select(None)   # recharge les valeurs d'origine
         self.status.config(text=f"{len(self.project.elements)} item(s) in the project")
 
+    def confirm_discard(self):
+        """Ask before throwing away unsaved changes.
+
+        Returns:
+            ``True`` if it is fine to continue.
+        """
+        if not self.dirty:
+            return True
+        return messagebox.askyesno(
+            "Unsaved changes",
+            "The project has changes that are not saved.\nContinue without saving?",
+        )
+
+    def on_close(self):
+        """Called when the window is closed."""
+        if self.confirm_discard():
+            self.destroy()
+
     def save_project(self):
         """Save the project as a JSON file, using the mod name as project name."""
 
         self.project.name = self.mod_name.get().strip() or "MyMod"
         path = self.project.save()
+        self.dirty = False
         self.status.config(text=f"Project saved: {path.name}")
 
     def open_project(self):
@@ -431,6 +460,7 @@ class App(tk.Tk):
         if not path:
             return
         self.project = Project.load(path)
+        self.dirty = False
         self.mod_name.set(self.project.name)
         self.current = None
         self.title_label.config(text=TITLE_EMPTY)
@@ -443,6 +473,7 @@ class App(tk.Tk):
         self.project.name = self.mod_name.get().strip() or "MyMod"
         report = generate(self.project)
         self.project.save()
+        self.dirty = False
 
         if report.ok:
             self.status.config(text=f"Mod written: {len(report.written)} item(s)")
