@@ -2,7 +2,7 @@ sortie/
 explore_out/
 projects/
 dev tools/
-/comparaison.py
+/config.json
 __pycache__/
 *.pyc
 *.obj

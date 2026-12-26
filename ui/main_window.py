@@ -16,7 +16,11 @@ from botwlibs.actor import Actor
 from botwlibs.actor_types import all_types, load_type
 from botwlibs.names import item_choices, item_to_text, item_from_text, is_known_item, actor_label
 from botwlibs.bfres import Model
+
 from ui.model_view import ModelViewer
+from ui.setup_dialog import run_setup
+from ui.map_window import MapWindow
+
 from core.project import Project, PROJECTS_DIR
 from core.generator import generate
 
@@ -98,6 +102,7 @@ class App(tk.Tk):
         self.original_labels = {}   # field_id -> texte « original : ... »
 
         self.dirty = False
+        self.map_window = None
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self.model_cache = {}
@@ -280,11 +285,13 @@ class App(tk.Tk):
         ttk.Button(bottom, text="Save project", command=self.save_project).pack(side="left", padx=3)
         ttk.Button(bottom, text="Generate mod", command=self.generate_mod).pack(side="left", padx=3)
         ttk.Button(bottom, text="Show changes", command=self.show_changes).pack(side="left", padx=3)
+        ttk.Button(bottom, text="Open map", command=self.open_map).pack(side="left", padx=3)
+        ttk.Button(bottom, text="Folders...", command=self.open_settings).pack(side="left", padx=3)       
 
         self.status = ttk.Label(bottom, text="")
         self.status.pack(side="left", padx=10)
 
-    # ----- show the changes in the project -------------
+    # ----- show the changes in the project & other fonc -------------
 
     def show_changes(self):
         """Open a window listing every change of the project (before and after)."""
@@ -326,6 +333,19 @@ class App(tk.Tk):
                     self.format_value(field, original),
                     self.format_value(field, new),
                 ))
+
+    def open_map(self):
+        """Open the map window (or bring it to the front if it is already open)."""
+        if self.map_window is not None and self.map_window.winfo_exists():
+            self.map_window.lift()
+            return
+        self.map_window = MapWindow(self)
+
+
+    def open_settings(self):
+        """Let the user change the folders of the game and of the mods."""
+        if run_setup(self):
+            messagebox.showinfo("Folders", "Saved. Restart the tool to use the new folders.")
 
 
 
