@@ -15,6 +15,8 @@ from botwlibs.data.game_paths import UPDATE
 from botwlibs.actor import Actor
 from botwlibs.actor_types import all_types
 from botwlibs.names import item_choices, item_to_text, item_from_text, is_known_item, actor_label
+from botwlibs.bfres import Model
+from ui.model_view import ModelViewer
 from core.project import Project, PROJECTS_DIR
 from core.generator import generate
 
@@ -89,8 +91,12 @@ class App(tk.Tk):
         self.current = None  # nom de l'acteur affiché
         self.shown = []      # noms affichés dans la liste (même ordre)
         self.entries = {}
+        self.geometry("1280x560")
+
+        self.model_cache = {}
 
         self.columnconfigure(1, weight=1)
+        self.build_preview()
         self.build_left()
         self.build_right()
         self.build_bottom()
@@ -252,6 +258,40 @@ class App(tk.Tk):
         self.status = ttk.Label(bottom, text="")
         self.status.pack(side="left", padx=10)
 
+
+    # -------- model 3d reder ---------
+
+    def build_preview(self):
+        """Build the 3D preview, on the right of the fields."""
+        frame = ttk.Frame(self, padding=10)
+        frame.grid(row=0, column=2, sticky="n")
+        ttk.Label(frame, text="3D preview").pack(anchor="w")
+        try:
+            self.viewer = ModelViewer(frame, size=320)
+            self.viewer.pack()
+        except Exception as e:
+            self.viewer = None
+            ttk.Label(frame, text=f"No 3D preview ({e})",
+                      foreground="gray", wraplength=300).pack()
+        self.preview_info = ttk.Label(frame, text="", foreground="gray", wraplength=320)
+        self.preview_info.pack(anchor="w", pady=4)
+
+    def show_preview(self, actor):
+        """Show the 3D model of an actor, or say why it cannot be shown."""
+        if self.viewer is None:
+            return
+        try:
+            folder, unit = actor.models()[0]
+            key = (folder, unit)
+            if key not in self.model_cache:
+                self.model_cache[key] = Model(folder, unit).merged()
+            positions, triangles = self.model_cache[key]
+            self.viewer.show(positions, triangles)
+            self.preview_info.config(text=f"{folder} / {unit} ({len(triangles)} triangles)")
+        except Exception as e:
+            self.viewer.clear()
+            self.preview_info.config(text=f"No preview: {e}")
+
     # ---------- actions ----------
     def get_actor(self, name):
         """Return the ``Actor`` with this name, reading it from the game only once."""
@@ -279,6 +319,7 @@ class App(tk.Tk):
 
         self.current = name
         self.title_label.config(text=actor_label(name))
+        self.show_preview(actor)
         element = self.project.find(self.definition["type"], name)
         changes = element.changes if element else {}
 

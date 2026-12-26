@@ -207,6 +207,25 @@ class Actor:
         if key == MAIN and f.get("info", True):
             self.info_changes[info_key(f)] = value
 
+
+    def models(self):
+        """Return the 3D models of the actor, from its ``ModelList``.
+
+        Returns:
+            A list of ``(file, model)``: ``file`` is the name of a file of the
+            game's ``Model`` folder (without ``.sbfres``) and ``model`` the
+            name of a model inside that file. The first one is the main one.
+        """
+        user = str(self._link.params["ModelUser"])
+        params = self.pack.get_params(f"Actor/ModelList/{user}.bmodellist")
+        result = []
+        for data in params.lists["ModelData"].lists.values():
+            folder = str(data.objects["Base"].params["Folder"])
+            for unit in data.lists["Unit"].objects.values():
+                result.append((folder, str(unit.params["UnitName"])))
+        return result
+
+    
     def describe(self):
         """Return a text listing every field with its current value.
 
