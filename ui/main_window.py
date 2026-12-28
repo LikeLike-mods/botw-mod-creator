@@ -22,6 +22,7 @@ from ui.setup_dialog import run_setup
 from ui.map_window import MapWindow
 
 from core.project import Project, PROJECTS_DIR
+from core.version import VERSION
 from core.generator import generate
 
 TITLE_EMPTY = "Choose an item on the left"
@@ -83,7 +84,7 @@ class App(tk.Tk):
         """Create the window, an empty project, and the three areas of the interface."""
 
         super().__init__()
-        self.title("BOTW Mod Creator")
+        self.title(f"BOTW Mod Creator {VERSION}")
         self.geometry("1280x560")
 
         self.project = Project("MyMod")
