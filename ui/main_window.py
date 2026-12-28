@@ -13,9 +13,16 @@ from tkinter import ttk, messagebox, filedialog
 
 from botwlibs.data.game_paths import UPDATE
 from botwlibs.actor import Actor
-from botwlibs.actor_types import all_types
+from botwlibs.actor_types import all_types, load_type
 from botwlibs.names import item_choices, item_to_text, item_from_text, is_known_item, actor_label
+from botwlibs.bfres import Model
+
+from ui.model_view import ModelViewer
+from ui.setup_dialog import run_setup
+from ui.map_window import MapWindow
+
 from core.project import Project, PROJECTS_DIR
+from core.version import VERSION
 from core.generator import generate
 
 TITLE_EMPTY = "Choose an item on the left"
@@ -77,8 +84,8 @@ class App(tk.Tk):
         """Create the window, an empty project, and the three areas of the interface."""
 
         super().__init__()
-        self.title("BOTW Mod Creator")
-        self.geometry("950x560")
+        self.title(f"BOTW Mod Creator {VERSION}")
+        self.geometry("1280x560")
 
         self.project = Project("MyMod")
         self.types = all_types()
@@ -90,10 +97,28 @@ class App(tk.Tk):
         self.shown = []      # noms affichés dans la liste (même ordre)
         self.entries = {}
 
+        style = ttk.Style(self)
+        style.configure("Modified.TLabel", foreground="#c76a00", font=("Segoe UI", 9, "bold"))
+        self.field_labels = {}      # field_id -> libellé à gauche du champ
+        self.original_labels = {}   # field_id -> texte « original : ... »
+
+        self.dirty = False
+        self.map_window = None
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
+
+        self.model_cache = {}
+
         self.columnconfigure(1, weight=1)
+        self.build_preview()
         self.build_left()
         self.build_right()
         self.build_bottom()
+
+    def report_callback_exception(self, exc, value, tb):
+        """Called by Tkinter when a button or event handler fails."""
+        import traceback
+        traceback.print_exception(exc, value, tb)
+        messagebox.showerror("Unexpected error", f"{exc.__name__}: {value}")
 
     # ---------- gauche : type + liste des acteurs ----------
     def build_left(self):
@@ -115,6 +140,11 @@ class App(tk.Tk):
         self.search = tk.StringVar()
         self.search.trace_add("write", lambda *a: self.refresh_list())
         ttk.Entry(left, textvariable=self.search).pack(fill="x")
+        self.only_modified = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            left, text="Modified only", variable=self.only_modified,
+            command=self.refresh_list,
+        ).pack(anchor="w")
 
         frame = ttk.Frame(left)
         frame.pack(fill="both", expand=True, pady=5)
@@ -129,16 +159,21 @@ class App(tk.Tk):
     def refresh_list(self):
         """Fill the list with the actors that match the search text.
 
-        An actor that is part of the project is marked with a dot.
+        An actor that is part of the project is marked with a dot. With
+        "Modified only" checked, only those actors are listed.
         """
 
         text = self.search.get().lower()
+        type_name = self.definition["type"]
         self.listbox.delete(0, "end")
         self.shown = []
         for name in self.all_actors:
+            modified = self.project.find(type_name, name) is not None
+            if self.only_modified.get() and not modified:
+                continue
             label = actor_label(name)
             if text in label.lower():
-                mark = "● " if self.project.find(self.definition["type"], name) else "   "
+                mark = "● " if modified else "   "
                 self.listbox.insert("end", mark + label)
                 self.shown.append(name)
 
@@ -179,11 +214,14 @@ class App(tk.Tk):
 
         The widget depends on the field: a check box for booleans, a read-only
         drop-down for ``options``, an editable drop-down for ``choices: items``,
-        and a text box otherwise.
+        and a text box otherwise. Each field also has a gray text on its right
+        that will show the value of the game.
         """
         for child in self.fields_frame.winfo_children():
             child.destroy()
         self.entries = {}
+        self.field_labels = {}
+        self.original_labels = {}
 
         # Regrouper les champs par "group" (dans l'ordre d'apparition)
         groups = {}
@@ -198,18 +236,14 @@ class App(tk.Tk):
             notebook.add(tab, text=group_name)
 
             for i, f in enumerate(group_fields):
-                ttk.Label(tab, text=f["label"]).grid(
-                    row=2 * i, 
-                    column=0, 
-                    sticky="w")
+                label = ttk.Label(tab, text=f["label"])
+                label.grid(row=2 * i, column=0, sticky="w")
+                self.field_labels[f["id"]] = label
 
                 if f["type"] == "bool":
                     var = tk.BooleanVar(value=False)
                     ttk.Checkbutton(tab, variable=var).grid(
-                        row=2 * i, 
-                        column=1, 
-                        sticky="w", 
-                        padx=8)
+                        row=2 * i, column=1, sticky="w", padx=8)
 
                 elif f.get("options"):
                     var = tk.StringVar()
@@ -217,7 +251,7 @@ class App(tk.Tk):
                         tab, textvariable=var, values=f["options"],
                         state="readonly", width=35
                     ).grid(row=2 * i, column=1, sticky="w", padx=8)
-                    
+
                 elif f.get("choices") == "items":
                     var = tk.StringVar()
                     ttk.Combobox(
@@ -226,8 +260,11 @@ class App(tk.Tk):
                 else:
                     var = tk.StringVar()
                     ttk.Entry(tab, textvariable=var, width=12).grid(
-                        row=2 * i, column=1, sticky="w", padx=8
-                    )
+                        row=2 * i, column=1, sticky="w", padx=8)
+
+                original = ttk.Label(tab, text="", foreground="gray")
+                original.grid(row=2 * i, column=2, sticky="w", padx=8)
+                self.original_labels[f["id"]] = original
 
                 ttk.Label(
                     tab, text=f["description"], foreground="gray", wraplength=450
@@ -248,23 +285,163 @@ class App(tk.Tk):
         ttk.Button(bottom, text="Open project", command=self.open_project).pack(side="left", padx=3)
         ttk.Button(bottom, text="Save project", command=self.save_project).pack(side="left", padx=3)
         ttk.Button(bottom, text="Generate mod", command=self.generate_mod).pack(side="left", padx=3)
+        ttk.Button(bottom, text="Show changes", command=self.show_changes).pack(side="left", padx=3)
+        ttk.Button(bottom, text="Open map", command=self.open_map).pack(side="left", padx=3)
+        ttk.Button(bottom, text="Folders...", command=self.open_settings).pack(side="left", padx=3)       
 
         self.status = ttk.Label(bottom, text="")
         self.status.pack(side="left", padx=10)
 
+    # ----- show the changes in the project & other fonc -------------
+
+    def show_changes(self):
+        """Open a window listing every change of the project (before and after)."""
+
+        if not self.project.elements:
+            messagebox.showinfo("Changes", "The project has no changes yet.")
+            return
+
+        win = tk.Toplevel(self)
+        win.title("Project changes")
+        win.geometry("780x420")
+
+        columns = (("item", "Item", 280), ("field", "Field", 190),
+                   ("original", "Original", 140), ("new", "New value", 140))
+        tree = ttk.Treeview(win, columns=[c[0] for c in columns], show="headings")
+        for col, title, width in columns:
+            tree.heading(col, text=title)
+            tree.column(col, width=width, anchor="w")
+        scroll = ttk.Scrollbar(win, command=tree.yview)
+        tree.config(yscrollcommand=scroll.set)
+        tree.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+
+        for element in self.project.elements:
+            fields = {f["id"]: f for f in load_type(element.type)["fields"]}
+            try:
+                actor = self.get_actor(element.actor, element.type)
+            except Exception:
+                actor = None   # acteur introuvable dans ce dump
+            for field_id, new in element.changes.items():
+                field = fields.get(field_id, {"label": field_id, "type": "str"})
+                try:
+                    original = actor.get(field_id)
+                except Exception:
+                    original = None
+                tree.insert("", "end", values=(
+                    actor_label(element.actor),
+                    field["label"],
+                    self.format_value(field, original),
+                    self.format_value(field, new),
+                ))
+
+    def goto_actor(self, type_name, actor):
+        """Select an actor in the list, changing the type if needed.
+
+        Returns:
+            ``True`` if the actor was found and selected.
+        """
+        index = next((i for i, t in enumerate(self.types) if t["type"] == type_name), None)
+        if index is None:
+            return False
+        if self.definition["type"] != type_name:
+            self.type_box.current(index)
+            self.on_type_change(None)
+        self.search.set("")
+        self.only_modified.set(False)
+        self.refresh_list()
+        if actor not in self.shown:
+            return False
+        position = self.shown.index(actor)
+        self.listbox.selection_clear(0, "end")
+        self.listbox.selection_set(position)
+        self.listbox.see(position)
+        self.on_select(None)
+        return True
+
+    def open_map(self):
+        """Open the map window (or bring it to the front if it is already open)."""
+        if self.map_window is not None and self.map_window.winfo_exists():
+            self.map_window.lift()
+            return
+        self.map_window = MapWindow(self)
+
+
+    def open_settings(self):
+        """Let the user change the folders of the game and of the mods."""
+        if run_setup(self):
+            messagebox.showinfo("Folders", "Saved. Restart the tool to use the new folders.")
+
+
+
+    # -------- model 3d reder ---------
+
+    def build_preview(self):
+        """Build the 3D preview, on the right of the fields."""
+        frame = ttk.Frame(self, padding=10)
+        frame.grid(row=0, column=2, sticky="n")
+        ttk.Label(frame, text="3D preview").pack(anchor="w")
+        try:
+            self.viewer = ModelViewer(frame, size=320)
+            self.viewer.pack()
+        except Exception as e:
+            self.viewer = None
+            ttk.Label(frame, text=f"No 3D preview ({e})",
+                      foreground="gray", wraplength=300).pack()
+        self.preview_info = ttk.Label(frame, text="", foreground="gray", wraplength=320)
+        self.preview_info.pack(anchor="w", pady=4)
+
+    def show_preview(self, actor):
+        """Show the 3D model of an actor, or say why it cannot be shown."""
+        if self.viewer is None:
+            return
+        try:
+            folder, unit = actor.models()[0]
+            key = (folder, unit)
+            if key not in self.model_cache:
+                self.model_cache[key] = Model(folder, unit).merged()
+            positions, triangles = self.model_cache[key]
+            self.viewer.show(positions, triangles)
+            self.preview_info.config(text=f"{folder} / {unit} ({len(triangles)} triangles)")
+        except Exception as e:
+            self.viewer.clear()
+            self.preview_info.config(text=f"No preview: {e}")
+
     # ---------- actions ----------
-    def get_actor(self, name):
+    def format_value(self, field, value):
+        """Return a value as text, for display (not for storing)."""
+        if value is None:
+            return "n/a"
+        if field["type"] == "bool":
+            return "yes" if value else "no"
+        if field.get("choices") == "items":
+            return item_to_text(value)
+        return str(value)
+
+    def refresh_markers(self):
+        """Color the label of every field that is changed in the project."""
+        element = None
+        if self.current is not None:
+            element = self.project.find(self.definition["type"], self.current)
+        changes = element.changes if element else {}
+        for field_id, label in self.field_labels.items():
+            label.config(style="Modified.TLabel" if field_id in changes else "TLabel")
+
+
+    def get_actor(self, name, type_name=None):
         """Return the ``Actor`` with this name, reading it from the game only once."""
 
-        key = (self.definition["type"], name)
+        type_name = type_name or self.definition["type"]
+        key = (type_name, name)
         if key not in self.cache:
-            self.cache[key] = Actor(self.definition["type"], name)
+            self.cache[key] = Actor(type_name, name)
         return self.cache[key]
 
     def on_select(self, event):
         """Called when an actor is clicked: show its values in the fields.
 
-        A value already changed in the project is shown instead of the game's.
+        A value already changed in the project is shown instead of the game's,
+        and the game's value is shown on the right of the field.
         A field that does not exist for this actor is left empty.
         """
         selection = self.listbox.curselection()
@@ -285,9 +462,16 @@ class App(tk.Tk):
         for f in self.fields:
             var = self.entries[f["id"]]
             try:
-                value = changes.get(f["id"], actor.get(f["id"]))
+                original = actor.get(f["id"])
             except Exception:
-                value = None  # ce champ n'existe pas pour cet acteur
+                original = None   # ce champ n'existe pas pour cet acteur
+            value = changes.get(f["id"], original)
+
+            if original is None:
+                self.original_labels[f["id"]].config(text="not available")
+            else:
+                self.original_labels[f["id"]].config(
+                    text=f"original: {self.format_value(f, original)}")
 
             if f["type"] == "bool":
                 var.set(bool(value))
@@ -296,7 +480,9 @@ class App(tk.Tk):
             else:
                 var.set("" if value is None else str(value))
 
+        self.refresh_markers()
         self.status.config(text="")
+        self.show_preview(actor)
 
     def apply_to_project(self):
         """Store the values typed in the fields as changes of the project.
@@ -357,8 +543,10 @@ class App(tk.Tk):
                 self.project.set_change(type_name, self.current, field_id, value)
 
         self.refresh_list()
+        self.dirty = True
         count = len(self.project.elements)
         self.status.config(text=f"{count} item(s) in the project")
+        self.refresh_markers()
 
     def reset_current(self):
         """Cancel every change made to the selected actor."""
@@ -367,18 +555,40 @@ class App(tk.Tk):
         type_name = self.definition["type"]
         for f in self.fields:
             self.project.remove_change(type_name, self.current, f["id"])
+            self.dirty = True
 
         self.refresh_list()
         if self.current in self.shown:
             self.listbox.selection_set(self.shown.index(self.current))
             self.on_select(None)   # recharge les valeurs d'origine
+
         self.status.config(text=f"{len(self.project.elements)} item(s) in the project")
+        self.refresh_markers()
+
+    def confirm_discard(self):
+        """Ask before throwing away unsaved changes.
+
+        Returns:
+            ``True`` if it is fine to continue.
+        """
+        if not self.dirty:
+            return True
+        return messagebox.askyesno(
+            "Unsaved changes",
+            "The project has changes that are not saved.\nContinue without saving?",
+        )
+
+    def on_close(self):
+        """Called when the window is closed."""
+        if self.confirm_discard():
+            self.destroy()
 
     def save_project(self):
         """Save the project as a JSON file, using the mod name as project name."""
 
         self.project.name = self.mod_name.get().strip() or "MyMod"
         path = self.project.save()
+        self.dirty = False
         self.status.config(text=f"Project saved: {path.name}")
 
     def open_project(self):
@@ -390,8 +600,10 @@ class App(tk.Tk):
         if not path:
             return
         self.project = Project.load(path)
+        self.dirty = False
         self.mod_name.set(self.project.name)
         self.current = None
+        self.refresh_markers()
         self.title_label.config(text=TITLE_EMPTY)
         self.refresh_list()
         self.status.config(text=f"Opened: {self.project.name}")
@@ -402,6 +614,7 @@ class App(tk.Tk):
         self.project.name = self.mod_name.get().strip() or "MyMod"
         report = generate(self.project)
         self.project.save()
+        self.dirty = False
 
         if report.ok:
             self.status.config(text=f"Mod written: {len(report.written)} item(s)")
