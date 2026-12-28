@@ -8,6 +8,7 @@ from tkinter import ttk, messagebox
 
 from botwlibs.actor_types import type_of
 from botwlibs.mapdata import COLUMNS, CELL, X_MIN, Z_MIN, all_units, read_unit
+from botwlibs.terrain import Relief
 from botwlibs.names import actor_label
 
 KINDS = ("Dynamic", "Static")
@@ -40,7 +41,12 @@ class MapWindow(tk.Toplevel):
         self.loading = False
         self.type_names = []     # noms internes, dans l'ordre de la liste
         self.items = {}
+
         self.scale, self.ox, self.oy = 0.05, 0.0, 0.0
+        self.relief = None
+        self._relief_photo = None
+        self.marker = None      # (x, z) du repère jaune
+
         self._press = self._last = (0, 0)
         self._moved = False
 
@@ -64,6 +70,19 @@ class MapWindow(tk.Toplevel):
             ttk.Checkbutton(left, text=text, variable=var,
                             command=lambda k=kind: self.on_kind_toggle(k)).pack(anchor="w")
             self.kind_vars[kind] = var
+
+        self.show_relief = tk.BooleanVar(value=False)
+        ttk.Checkbutton(left, text="Relief (terrain heights)", variable=self.show_relief,
+                        command=self.on_relief_toggle).pack(anchor="w")
+
+        goto = ttk.Frame(left)
+        goto.pack(fill="x", pady=(6, 0))
+        ttk.Label(goto, text="Go to x z:").pack(side="left")
+        self.goto_text = tk.StringVar()
+        entry = ttk.Entry(goto, textvariable=self.goto_text, width=16)
+        entry.pack(side="left", padx=4)
+        entry.bind("<Return>", lambda e: self.goto())
+        ttk.Button(goto, text="Go", command=self.goto).pack(side="left")
 
         ttk.Label(left, text="Object types (Ctrl+click for several)").pack(
             anchor="w", pady=(8, 0))
@@ -195,26 +214,34 @@ class MapWindow(tk.Toplevel):
 
     def draw_grid(self):
         c = self.canvas
+        relief = self.show_relief.get() and self.relief is not None
+        line = "#9a9a9a" if relief else "#3a3a3a"
+        text = "#e0e0e0" if relief else "#555555"
         left, top = self.to_screen(X_MIN, Z_MIN)
         right, bottom = self.to_screen(X_MIN + 10 * CELL, Z_MIN + 8 * CELL)
         for i in range(11):
             sx, _ = self.to_screen(X_MIN + i * CELL, 0)
-            c.create_line(sx, top, sx, bottom, fill="#3a3a3a", tags="map")
+            c.create_line(sx, top, sx, bottom, fill=line, tags="map")
         for j in range(9):
             _, sy = self.to_screen(0, Z_MIN + j * CELL)
-            c.create_line(left, sy, right, sy, fill="#3a3a3a", tags="map")
+            c.create_line(left, sy, right, sy, fill=line, tags="map")
         if CELL * self.scale >= 45:    # assez zoomé pour écrire les noms des carrés
             for j in range(8):
                 for i in range(10):
                     cx, cy = self.to_screen(X_MIN + (i + 0.5) * CELL,
                                             Z_MIN + (j + 0.5) * CELL)
-                    c.create_text(cx, cy, text=f"{COLUMNS[i]}-{j + 1}",
-                                  fill="#555555", tags="map")
+                    c.create_text(cx, cy, text=f"{COLUMNS[i]}-{j + 1}", fill=text, tags="map")
 
     def redraw(self):
         c = self.canvas
         c.delete("all")
         self.items = {}
+        w, h = c.winfo_width(), c.winfo_height()
+
+        if self.show_relief.get() and self.relief is not None and w > 1 and h > 1:
+            data = self.relief.ppm(w, h, self.ox, self.oy, self.scale)
+            self._relief_photo = tk.PhotoImage(width=w, height=h, data=data, format="PPM")
+            c.create_image(0, 0, image=self._relief_photo, anchor="nw", tags="map")
         self.draw_grid()
 
         names = self.selected_names()
@@ -223,6 +250,13 @@ class MapWindow(tk.Toplevel):
                   for name in names
                   for kind in self.active_kinds()
                   for o in self.index[kind].get(name, ())]
+
+        if self.marker is not None:
+            mx, my = self.to_screen(*self.marker)
+            c.create_oval(mx - 9, my - 9, mx + 9, my + 9, outline="#ffff00", width=2, tags="map")
+            c.create_line(mx - 14, my, mx + 14, my, fill="#ffff00", tags="map")
+            c.create_line(mx, my - 14, mx, my + 14, fill="#ffff00", tags="map")
+        
         note = ""
         if len(points) > MAX_POINTS:
             step = len(points) // MAX_POINTS + 1
@@ -243,6 +277,38 @@ class MapWindow(tk.Toplevel):
         if note:
             c.create_text(10, h - 10, anchor="sw", fill="#aaaaaa",
                           text=f"{len(points)} points{note}")
+
+    # ----------- MAP ---------------- 
+
+    def on_relief_toggle(self):
+        """Build the relief the first time it is asked for, then redraw."""
+        if self.show_relief.get() and self.relief is None:
+            self.progress.config(text="Building the relief...")
+            self.update_idletasks()
+            try:
+                self.relief = Relief()
+            except Exception as e:
+                self.show_relief.set(False)
+                messagebox.showerror("Relief", str(e), parent=self)
+                return
+            self.progress.config(text="Relief ready.")
+        self.redraw()
+
+    def goto(self):
+        """Center the view on the coordinates typed by the user and mark them."""
+        parts = self.goto_text.get().replace(",", " ").split()
+        try:
+            x, z = float(parts[0]), float(parts[1])
+        except (IndexError, ValueError):
+            messagebox.showinfo("Map", "Type two numbers, x then z. For example: -880 1805",
+                                parent=self)
+            return
+        self.marker = (x, z)
+        self.auto_fit = False
+        self.scale = max(self.scale, 0.25)
+        self.ox = self.canvas.winfo_width() / 2 - x * self.scale
+        self.oy = self.canvas.winfo_height() / 2 - z * self.scale
+        self.redraw()
 
     # ---------- souris ----------
     def on_press(self, event):

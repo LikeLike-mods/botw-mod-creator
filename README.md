@@ -7,7 +7,7 @@ Breath of the Wild* (Wii U / Cemu) **without editing game files by hand**.
 
 Pick an item, change a few values, generate a mod, play.
 
-**Ver 0.0.25**
+**Ver 0.0.26**
 
 ## What you can edit
 
@@ -50,6 +50,7 @@ on the first launch, a window asks for three folders:
 
 - **Game**: the `content` folder of the base game
 - **Update**: the `content` folder of the update
+- **Dlc**: the `content\0010` folder of the dlc (optionel)
 - **Output**: the folder where your mods will be created (it must be different from the two others)
 
 They are saved in `config.json` You can change them later with the **Folders** button.

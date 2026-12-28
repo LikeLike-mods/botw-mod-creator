@@ -10,6 +10,7 @@ from botwlibs.data import game_paths
 FIELDS = (
     ("GAME", "Game folder (the 'content' folder of the base game)"),
     ("UPDATE", "Update folder (the 'content' folder of the update)"),
+    ("DLC", "DLC folder (optional: the 'content/0010' folder of the DLC)"),
     ("OUTPUT", "Output folder (where the mods are created)"),
 )
 
@@ -40,18 +41,28 @@ def run_setup(parent=None):
             if values[key]:
                 values[key] = game_paths.normalize(values[key])
                 variables[key].set(values[key])
+
+        if values["DLC"]:
+            values["DLC"] = game_paths.normalize_dlc(values["DLC"])
+
+        for key, value in values.items():
+            variables[key].set(value)
                 
-        problems = game_paths.check(values["GAME"], values["UPDATE"], values["OUTPUT"])
+        problems = game_paths.check(values["GAME"], values["UPDATE"], 
+                                    values["OUTPUT"], values["DLC"])
+        
         if problems:
             messagebox.showerror("Folders", "\n".join(problems), parent=root)
             return
+        
         Path(values["OUTPUT"]).mkdir(parents=True, exist_ok=True)
-        game_paths.save_config(values["GAME"], values["UPDATE"], values["OUTPUT"])
+        game_paths.save_config(values["GAME"], values["UPDATE"], values["OUTPUT"], values["DLC"])
         result["saved"] = True
         root.destroy()
 
     current = {"GAME": game_paths.GAME, "UPDATE": game_paths.UPDATE,
-               "OUTPUT": game_paths.OUTPUT}
+                "DLC": game_paths.DLC, "OUTPUT": game_paths.OUTPUT}
+    
     frame = ttk.Frame(root, padding=12)
     frame.pack()
     for row, (key, label) in enumerate(FIELDS):
@@ -63,7 +74,8 @@ def run_setup(parent=None):
             row=2 * row + 1, column=0, sticky="we", pady=(0, 8))
         ttk.Button(frame, text="Browse...", command=lambda v=var: browse(v)).grid(
             row=2 * row + 1, column=1, padx=4)
-    ttk.Button(frame, text="Save", command=save).grid(row=6, column=0, sticky="e", pady=4)
+    ttk.Button(frame, text="Save", command=save).grid(
+        row=2 * len(FIELDS), column=0, sticky="e", pady=4)
 
     if parent is None:
         root.mainloop()

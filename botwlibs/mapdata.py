@@ -4,20 +4,22 @@
 The map is a grid of 10 columns (A to J, west to east) and 8 rows (1 to 8,
 north to south) of squares of 1000 m. Each square has two files:
 
-* ``<unit>_Dynamic.smubin``: things you can touch (trees, plants, rocks...),
-  a normal file of the game's ``Map/MainField/<unit>`` folder;
-* ``<unit>_Static.smubin``: fixed objects and invisible logic, stored inside
-  ``Pack/TitleBG.pack``.
+* ``<unit>_Dynamic.smubin``: a normal file of the ``Map/MainField/<unit>`` folder;
+* ``<unit>_Static.smubin``: inside ``Pack/TitleBG.pack``.
 
-Both are Yaz0-compressed BYML files with a list ``Objs``. The position of the
-map is in meters, x towards the east and z towards the south.
+With the DLC installed the game uses the DLC's own copies instead: the Dynamic file
+in the DLC's ``Map`` folder, and the Static file in its ``Pack/AocMainField.pack``
+(which only has the squares the DLC changed). The tool does the same when a DLC
+folder is set. Both are Yaz0-compressed BYML files with a list ``Objs``.
+Positions are in meters, x towards the east and z towards the south.
 """
 
 from typing import NamedTuple
 
 import oead
 
-from .paths import find_file
+from .data.game_paths import DLC
+from .paths import find_file, find_map_file
 
 COLUMNS = "ABCDEFGHIJ"   # colonnes : A (ouest) -> J (est)
 ROWS = range(1, 9)       # lignes : 1 (nord) -> 8 (sud)
@@ -46,24 +48,47 @@ def _num(value):
     return getattr(value, "v", value)
 
 
-# TitleBG.pack est gros : on ne l'ouvre qu'une fois, au premier besoin
-_title_bg = {"sarc": None, "names": {}, "tried": False}
+_packs = {}   # "dlc" / "title" -> {"sarc": ..., "names": {short name: full name}}
+
+
+def _pack_index(key, path):
+    """Open a pack once and index the files it contains by their short name."""
+    
+    if key not in _packs:
+        entry = {"sarc": None, "names": {}}
+        if path is not None and path.exists():
+            sarc = oead.Sarc(path.read_bytes())
+            entry = {"sarc": sarc,
+                     "names": {f.name.rsplit("/", 1)[-1]: f.name for f in sarc.get_files()}}
+        _packs[key] = entry
+    return _packs[key]
 
 
 def _static_bytes(unit):
-    """Raw bytes of ``<unit>_Static.smubin`` from ``TitleBG.pack``, or ``None``."""
-    pack = _title_bg
-    if not pack["tried"]:
-        pack["tried"] = True
-        path = find_file("Pack/TitleBG.pack")
-        if path is not None:
-            pack["sarc"] = oead.Sarc(path.read_bytes())
-            pack["names"] = {f.name.rsplit("/", 1)[-1]: f.name
-                             for f in pack["sarc"].get_files()}
-    real_name = pack["names"].get(f"{unit}_Static.smubin")
-    if real_name is None:
-        return None
-    return bytes(pack["sarc"].get_file(real_name).data)
+    """Raw bytes of ``<unit>_Static.smubin`` and whether it comes from the DLC."""
+
+    wanted = f"{unit}_Static.smubin"
+    has_dlc = str(DLC) not in ("", ".")
+    dlc_pack = DLC / "Pack" / "AocMainField.pack" if has_dlc else None
+    for key, path, from_dlc in (("dlc", dlc_pack, True),
+                                ("title", find_file("Pack/TitleBG.pack"), False)):
+        entry = _pack_index(key, path)
+        real_name = entry["names"].get(wanted)
+        if real_name is not None:
+            return bytes(entry["sarc"].get_file(real_name).data), from_dlc
+    return None, False
+
+
+def unit_source(unit, kind):
+    """Raw (Yaz0-compressed) bytes of a map file, and whether it comes from the DLC.
+
+    Returns:
+        ``(bytes, from_dlc)``; ``bytes`` is ``None`` if the file does not exist.
+    """
+    if kind == "Dynamic":
+        path, from_dlc = find_map_file(f"Map/MainField/{unit}/{unit}_Dynamic.smubin")
+        return (path.read_bytes() if path is not None else None), from_dlc
+    return _static_bytes(unit)
 
 
 def read_unit(unit, kind):
@@ -76,11 +101,7 @@ def read_unit(unit, kind):
     Returns:
         A list of ``MapObject`` (empty if the file does not exist).
     """
-    if kind == "Dynamic":
-        path = find_file(f"Map/MainField/{unit}/{unit}_Dynamic.smubin")
-        raw = path.read_bytes() if path is not None else None
-    else:
-        raw = _static_bytes(unit)
+    raw, _ = unit_source(unit, kind)
     if raw is None:
         return []
 
