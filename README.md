@@ -1,7 +1,5 @@
 ﻿# botw-mod-creator
 
-# BETA HERE ! DO NOT TRY TO LUNCH IT !
-
 A simple graphical tool to modify items and enemies in *The Legend of the Zelda:
 Breath of the Wild* (Wii U / Cemu) **without editing game files by hand**.
 
