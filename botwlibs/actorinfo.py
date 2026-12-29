@@ -12,6 +12,8 @@ from pathlib import Path
 
 from .paths import find_file
 
+_entries = None
+
 
 def info_key(field):
     """Return the ActorInfo key that matches a field.
@@ -27,6 +29,17 @@ def info_key(field):
         return field["info_key"]
     section = field["section"]
     return section[0].lower() + section[1:] + field["param"]
+
+def info_entry(actor_name):
+    """Return the ActorInfo entry of an actor (empty if there is none)."""
+    global _entries
+    if _entries is None:   # lu une seule fois, le fichier est gros
+        source = find_file("Actor/ActorInfo.product.sbyml")
+        if source is None:
+            return {}
+        info = oead.byml.from_binary(oead.yaz0.decompress(source.read_bytes()))
+        _entries = {e["name"]: e for e in info["Actors"]}
+    return _entries.get(actor_name, {})
 
 
 def write_actorinfo(mod_dir, changes):

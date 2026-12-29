@@ -19,6 +19,7 @@ from botwlibs.bfres import Model
 
 from ui.model_view import ModelViewer
 from ui.setup_dialog import run_setup
+from ui.anatomy_window import show_anatomy
 from ui.map_window import MapWindow
 
 from core.project import Project, PROJECTS_DIR
@@ -287,7 +288,8 @@ class App(tk.Tk):
         ttk.Button(bottom, text="Generate mod", command=self.generate_mod).pack(side="left", padx=3)
         ttk.Button(bottom, text="Show changes", command=self.show_changes).pack(side="left", padx=3)
         ttk.Button(bottom, text="Open map", command=self.open_map).pack(side="left", padx=3)
-        ttk.Button(bottom, text="Folders...", command=self.open_settings).pack(side="left", padx=3)       
+        ttk.Button(bottom, text="Folders...", command=self.open_settings).pack(side="left", padx=3) 
+        ttk.Button(bottom, text="Understand", command=self.open_anatomy).pack(side="left", padx=3)      
 
         self.status = ttk.Label(bottom, text="")
         self.status.pack(side="left", padx=10)
@@ -371,6 +373,13 @@ class App(tk.Tk):
         """Let the user change the folders of the game and of the mods."""
         if run_setup(self):
             messagebox.showinfo("Folders", "Saved. Restart the tool to use the new folders.")
+
+    def open_anatomy(self):
+        """Show the files of the selected actor."""
+        if self.current is None:
+            messagebox.showinfo("Understand", "Choose an item first.")
+            return
+        show_anatomy(self, self.get_actor(self.current))
 
 
 

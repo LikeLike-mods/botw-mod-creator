@@ -1,4 +1,13 @@
+## 0.1.1 'Understand' Window: helps to understand the obj in botw
+- Update `main_window.py`
+- Update `README.md`
+- Update `version.py`
+- Update `actorinfo.py`
+- Add `anatomy.py`
+- Add `anatomy_window.py`: show to the user the stats of an actor
+
 # 0.1.0 First 'True'/Stable  Version
+- Update `README.md`
 - Add `CHANGELOG.md` to follow the progress & steps
 - Update `botw_names.json` After test in game
 - Add `version.py`
