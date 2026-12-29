@@ -62,9 +62,8 @@ def _drop_nodes(actor, path):
         for i in range(1, int(_plain(params["ColumnNum"])) + 1):
             item = str(params[f"ItemName{i:02d}"])
             chance = float(_plain(params[f"ItemProbability{i:02d}"]))
-            editable = name == "Normal" and i == 1   # les seuls champs de enemy.json
             items.append(Node(f"{item_to_text(item)}: {chance:g} %",
-                              "editable in the tool" if editable else "not editable yet"))
+                              "editable in the Drops tab"))
         low = int(_plain(params["RepeatNumMin"]))
         high = int(_plain(params["RepeatNumMax"]))
         tables.append(Node(f"Table {name}", f"draws: {low} to {high}", tuple(items)))

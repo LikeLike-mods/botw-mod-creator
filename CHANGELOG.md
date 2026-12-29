@@ -1,3 +1,14 @@
+## 0.1.2 Add Drops tab for all drop tables; show drop table on the map
+- Update `README.md`
+- Update `version.py`
+- Update `main_window.py`
+- Update `map_window.py`
+- Update `project.py`
+- Update `mapdata.py`
+- Update `anatomy.py`
+- Update `actor.py`
+- Add `drops_tab.py`
+
 ## 0.1.1 'Understand' Window: helps to understand the obj in botw
 - Update `main_window.py`
 - Update `README.md`

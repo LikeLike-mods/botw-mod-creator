@@ -38,8 +38,8 @@ from .actorpack import ActorPack
 from .actor_types import load_type
 
 _TYPES = {
-    "int": oead.S32, 
-    "float": oead.F32, 
+    "int": oead.S32,
+    "float": oead.F32,
     "bool": bool,
     "str32" : oead.FixedSafeString32,
     "str64": oead.FixedSafeString64
@@ -78,7 +78,7 @@ class Actor:
         Raises:
             ValueError: If the type is unknown.
             FileNotFoundError: If the actor pack does not exist.
-        """    
+        """
         self.type_name = type_name
         self.name = name
 
@@ -152,6 +152,25 @@ class Actor:
         return node.objects[field["section"]]
 
     # ---------- lecture / écriture des champs ----------
+    def field(self, field_id):
+        """Return a field definition.
+
+        Besides the fields of the JSON file, ``drop:<table>:<NN>:item`` and
+        ``drop:<table>:<NN>:chance`` stand for any line of a drop table.
+
+        Raises:
+            KeyError: If the field does not exist.
+        """
+        if not field_id.startswith("drop:"):
+            return self._fields[field_id]
+        _, table, number, kind = field_id.split(":")
+        common = {"id": field_id, "file": "drop", "section": table,
+                  "label": f"{table}: {kind} {int(number)}"}
+        if kind == "item":
+            return {**common, "type": "str64", "param": f"ItemName{number}", "choices": "items"}
+        return {**common, "type": "float", "param": f"ItemProbability{number}",
+                "min": 0, "max": 100}
+
     def get(self, field_id):
         """Read the current value of a field in the game's data.
 
@@ -163,8 +182,8 @@ class Actor:
 
         Raises:
             KeyError: If the field or its section does not exist for this actor.
-        """    
-        f = self._fields[field_id]
+        """
+        f = self.field(field_id)
         params = self._params(self._file_key(f))
         raw = self._object(params, f).params[f["param"]]
 
@@ -190,8 +209,8 @@ class Actor:
 
         Raises:
             ValueError: If the value is outside the allowed range.
-        """    
-        f = self._fields[field_id]
+        """
+        f = self.field(field_id)
         if f["type"] in ("int", "float"):
             if value < f["min"] or value > f["max"]:
                 raise ValueError(f"{f['label']} must be between {f['min']} and {f['max']}.")
@@ -200,7 +219,7 @@ class Actor:
         key = self._file_key(f)
         params = self._params(key)
         new_value = oead.aamp.Parameter(_TYPES[f["type"]](value))
-        
+
         self._object(params, f).params[f["param"]] = new_value
         self._dirty.add(key)
 
@@ -225,7 +244,7 @@ class Actor:
                 result.append((folder, str(unit.params["UnitName"])))
         return result
 
-    
+
     def describe(self):
         """Return a text listing every field with its current value.
 

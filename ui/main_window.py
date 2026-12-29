@@ -21,6 +21,7 @@ from ui.model_view import ModelViewer
 from ui.setup_dialog import run_setup
 from ui.anatomy_window import show_anatomy
 from ui.map_window import MapWindow
+from ui.drops_tab import DropsTab
 
 from core.project import Project, PROJECTS_DIR
 from core.version import VERSION
@@ -224,6 +225,9 @@ class App(tk.Tk):
         self.field_labels = {}
         self.original_labels = {}
 
+        # les drops ont leur propre onglet
+        self.fields = [f for f in self.definition["fields"] if f.get("file") != "drop"]
+
         # Regrouper les champs par "group" (dans l'ordre d'apparition)
         groups = {}
         for f in self.fields:
@@ -272,6 +276,11 @@ class App(tk.Tk):
                 ).grid(row=2 * i + 1, column=0, columnspan=2, sticky="w", pady=(0, 6))
                 self.entries[f["id"]] = var
 
+        self.drops = None
+        if "drop" in self.definition.get("files", {}):
+            self.drops = DropsTab(notebook)
+            notebook.add(self.drops, text="Drops")
+
     # ---------- bas : projet + génération ----------
     def build_bottom(self):
         """Build the bottom bar: mod name and the Open / Save / Generate buttons."""
@@ -288,8 +297,8 @@ class App(tk.Tk):
         ttk.Button(bottom, text="Generate mod", command=self.generate_mod).pack(side="left", padx=3)
         ttk.Button(bottom, text="Show changes", command=self.show_changes).pack(side="left", padx=3)
         ttk.Button(bottom, text="Open map", command=self.open_map).pack(side="left", padx=3)
-        ttk.Button(bottom, text="Folders...", command=self.open_settings).pack(side="left", padx=3) 
-        ttk.Button(bottom, text="Understand", command=self.open_anatomy).pack(side="left", padx=3)      
+        ttk.Button(bottom, text="Folders...", command=self.open_settings).pack(side="left", padx=3)
+        ttk.Button(bottom, text="Understand", command=self.open_anatomy).pack(side="left", padx=3)
 
         self.status = ttk.Label(bottom, text="")
         self.status.pack(side="left", padx=10)
@@ -326,6 +335,8 @@ class App(tk.Tk):
                 actor = None   # acteur introuvable dans ce dump
             for field_id, new in element.changes.items():
                 field = fields.get(field_id, {"label": field_id, "type": "str"})
+                if actor and field_id.startswith("drop:"):
+                    field = actor.field(field_id)
                 try:
                     original = actor.get(field_id)
                 except Exception:
@@ -433,6 +444,8 @@ class App(tk.Tk):
         if self.current is not None:
             element = self.project.find(self.definition["type"], self.current)
         changes = element.changes if element else {}
+        if getattr(self, "drops", None):
+            self.drops.mark(changes)
         for field_id, label in self.field_labels.items():
             label.config(style="Modified.TLabel" if field_id in changes else "TLabel")
 
@@ -489,6 +502,8 @@ class App(tk.Tk):
             else:
                 var.set("" if value is None else str(value))
 
+        if self.drops:
+            self.drops.load(actor, changes)
         self.refresh_markers()
         self.status.config(text="")
         self.show_preview(actor)
@@ -528,19 +543,21 @@ class App(tk.Tk):
                         value = text
                         if value not in f["options"]:
                             raise ValueError(f"Invalid value for {f['label']}: {value}")
-                        
+
                     elif f.get("choices") == "items":
                         value = item_from_text(text)
 
                         if not is_known_item(value):
                             raise ValueError(f"Unknown item: {value}")
-                        
+
                     elif f["type"] in ("str32", "str64"):
                         value = text
                     else:
                         value = parse_value(f, text)
 
                 updates.append((f["id"], value, original))
+            if self.drops:
+                updates += self.drops.read()
         except ValueError as e:
             messagebox.showerror("Invalid value", str(e))
             return
@@ -562,8 +579,9 @@ class App(tk.Tk):
         if self.current is None:
             return
         type_name = self.definition["type"]
-        for f in self.fields:
-            self.project.remove_change(type_name, self.current, f["id"])
+        element = self.project.find(type_name, self.current)
+        for field_id in list(element.changes if element else {}):
+            self.project.remove_change(type_name, self.current, field_id)
             self.dirty = True
 
         self.refresh_list()

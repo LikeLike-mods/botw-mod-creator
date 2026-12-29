@@ -36,6 +36,7 @@ class MapObject(NamedTuple):
     unit: str      # carré de la carte, ex. "A-1"
     kind: str      # "Dynamic" ou "Static"
     hash_id: int
+    drop_table: str = ""   # table de drop de cet exemplaire
 
 
 def all_units():
@@ -110,8 +111,12 @@ def read_unit(unit, kind):
     for obj in data["Objs"]:
         try:
             x, y, z = (float(_num(v)) for v in obj["Translate"])
+            try:
+                table = str(obj["!Parameters"]["DropTable"])
+            except KeyError:
+                table = ""
             objects.append(MapObject(str(obj["UnitConfigName"]), x, y, z,
-                                     unit, kind, int(_num(obj["HashId"]))))
+                                     unit, kind, int(_num(obj["HashId"])), table))
         except (KeyError, ValueError):
             continue   # objet sans position lisible : on l'ignore
     return objects

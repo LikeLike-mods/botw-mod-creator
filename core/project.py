@@ -34,7 +34,13 @@ class Element:
     @classmethod
     def from_dict(cls, data):
         """Build an element from a dict read from a project file."""
-        return cls(data["type"], data["actor"], dict(data.get("changes", {})))
+        changes = dict(data.get("changes", {}))
+        # anciens noms des deux champs de drop
+        for old, new in (("drop_item", "drop:Normal:01:item"),
+                         ("drop_chance", "drop:Normal:01:chance")):
+            if old in changes:
+                changes[new] = changes.pop(old)
+        return cls(data["type"], data["actor"], changes)
 
 
 class Project:

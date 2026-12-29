@@ -362,6 +362,14 @@ class MapWindow(tk.Toplevel):
                                f"square {o.unit} ({o.kind})\n"
                                f"HashId {o.hash_id}"))
 
+        used = Counter(other.drop_table or "not set"
+                       for k in self.active_kinds()
+                       for other in self.index[k].get(o.name, ()))
+        lines = "\n".join(f"  {name}: {count}" for name, count in used.most_common())
+        self.info.config(text=self.info.cget("text")
+                         + f"\n\nDrop table: {o.drop_table or 'not set'}"
+                         + f"\nAll copies of this actor:\n{lines}")
+
     def edit_selected(self):
         """Show the selected object in the main window's editor."""
         o = self.selected
