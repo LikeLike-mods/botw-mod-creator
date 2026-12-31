@@ -5,7 +5,7 @@ Breath of the Wild* (Wii U / Cemu) **without editing game files by hand**.
 
 Pick an item, change a few values, generate a mod, play.
 
-**Ver 0.1.2**
+**Ver 0.2.0**
 
 ## What you can edit
 
