@@ -1,0 +1,40 @@
+/* Theme of BOTW Mod Creator
+   background #141b2d   panel #1f2a44   dark #0f1524
+   border #2c3a5c       teal #3fd0c9    orange #f0a44b   text #e8f0ff */
+
+QWidget { background: #141b2d; color: #e8f0ff; }
+
+/* ---------- controls ---------- */
+QPushButton { background: #1f2a44; border: 1px solid #2c3a5c; border-radius: 4px;
+              padding: 5px 14px; }
+QPushButton:hover { border-color: #3fd0c9; }
+
+QLineEdit, QComboBox { background: #1f2a44; border: 1px solid #2c3a5c;
+                       border-radius: 4px; padding: 4px; }
+QLineEdit:focus, QComboBox:focus { border-color: #3fd0c9; }
+
+QListWidget, QTreeWidget { background: #0f1524; border: none; outline: 0; }
+QListWidget::item:hover { background: #1f2a44; }
+QListWidget::item:selected, QTreeWidget::item:selected { background: #2f6f5e; }
+QHeaderView::section { background: #0f1524; color: #3fd0c9; border: none; padding: 6px; }
+
+/* ---------- tabs ---------- */
+QTabWidget::pane { border: 1px solid #2c3a5c; }
+QTabBar::tab { background: #0f1524; padding: 8px 14px; }
+QTabBar::tab:selected { background: #1f2a44; color: #3fd0c9; }
+
+/* ---------- left tool bar ---------- */
+QToolBar { background: #0f1524; border: none; spacing: 6px; padding: 6px; }
+QToolButton { background: transparent; font-size: 20px; min-width: 40px;
+              min-height: 40px; border-radius: 8px; }
+QToolButton:hover { background: #1f2a44; }
+
+/* ---------- cards of the workspace ---------- */
+QListWidget#cards { background: #141b2d; }
+QListWidget#cards::item { background: #1f2a44; border-radius: 8px; }
+QListWidget#cards::item:hover { border: 1px solid #3fd0c9; }
+QListWidget#cards::item:selected { border: 2px solid #f0a44b; }
+
+/* ---------- tiles of the welcome screen ---------- */
+QPushButton#tile { border-radius: 8px; font-size: 12pt;
+                   min-width: 130px; min-height: 120px; }

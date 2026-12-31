@@ -1,3 +1,21 @@
+# 0.2.0 New Qt interface (PySide6), with my own icons and logo
+- Update `README.md`
+- Update `version.py`
+- Add `main_qt.py`
+- Add `style.qss`: the theme
+- Add `welcome.py`: recent, new and open projects
+- Add `workspace.py`: project cards, tool bar and tabs
+- Add `picker.py`: search and choose an actor
+- Add `editor.py`
+- Add `drops.py`
+- Add `understand.py`
+- Add `model_view.py`: 3D preview
+- Add `map_tab.py` & `map_view.py`
+- Add `changes.py`: show changes
+- Add `folders.py`: game folders
+- Add icons
+
+
 ## 0.1.2 Add Drops tab for all drop tables; show drop table on the map
 - Update `README.md`
 - Update `version.py`
