@@ -1,3 +1,11 @@
+## 0.2.2 Explanations in "Understand" and Qt folders window
+- Update `README.md`
+- Update `version.py`
+- Add `explanations.json`: what each file of an actor is and what it changes in game
+- Update `understand.py`: explanation panel, click a line to learn what it is
+- Update `main.py`: the Qt folders window opens on first launch
+- Update `folders.py`
+
 ## 0.2.1 New cards and "Modify existing object" tab
 - Update `README.md`
 - Update `version.py`

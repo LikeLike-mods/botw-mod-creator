@@ -1,0 +1,27 @@
+{
+  "Actor/ActorLink/": {
+    "title": "ActorLink: the table of contents",
+    "what": "It tells the game which file plays which role for this actor. File names are not always the actor name (Enemy_Bokoblin_Junior uses Bokoblin_Junior).",
+    "in_game": "The tool does not edit it. It reads it to find the right files."
+  },
+  "Actor/GeneralParamList/": {
+    "title": "GeneralParamList: the main numbers",
+    "what": "Sections of values: health or durability, attack, prices, and more depending on the actor.",
+    "in_game": "Most of your edits go here. Values shown in menus must also be changed in ActorInfo, which the tool does for you."
+  },
+  "Actor/DropTable/": {
+    "title": "DropTable: what it drops",
+    "what": "One or several tables of items with their chances.",
+    "in_game": "An enemy can have several tables. Changing only one leaves the others as they were."
+  },
+  "Actor/DamageParam/": {
+    "title": "DamageParam: damage taken",
+    "what": "Multipliers applied to the damage this actor receives, for example by swords or on its weak point.",
+    "in_game": "Changes how hard the actor is to defeat. Some effects are still to be tested in game."
+  },
+  "Actor/ModelList/": {
+    "title": "ModelList: the appearance",
+    "what": "It names the file in content/Model and the model to use inside that file.",
+    "in_game": "The tool reads it to draw the 3D preview."
+  }
+}

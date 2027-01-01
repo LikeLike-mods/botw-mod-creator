@@ -37,7 +37,7 @@ def choose_folders(parent=None):
         button.clicked.connect(lambda _, b=box: browse(b))
         grid.addWidget(QLabel(label), 2 * row, 0, 1, 2)
         grid.addWidget(box, 2 * row + 1, 0)
-        grid.addWidget(button, 1 * row + 1, 1)
+        grid.addWidget(button, 2 * row + 1, 1)
         boxes[key] = box
 
     def save():
