@@ -71,6 +71,7 @@ def build_editor(element, on_change):
     title = QLabel(actor_label(element.actor))
     title.setStyleSheet("font-size: 16pt; font-weight: bold;")
     column.addWidget(title)
+    column.addWidget(QLabel(f"Type of object: {actor.definition['label']}"))
     button = QPushButton("Understand")
     button.setFixedWidth(130)
     button.clicked.connect(lambda: show_understand(page, actor))

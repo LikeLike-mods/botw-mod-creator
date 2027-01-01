@@ -19,7 +19,8 @@ from core.version import VERSION
 from core.generator import generate
 
 from ui_qt.editor import build_editor
-from ui_qt.picker import pick_actor
+from ui_qt.new_object import NewObjectPage
+from ui_qt.cards import CARD_SIZE, make_card
 from ui_qt.changes import show_changes
 from ui_qt.map_tab import MapTab
 
@@ -81,11 +82,11 @@ class Workspace(QMainWindow):
 
         add = bar.addAction("+")
         set_icon(add, "add")
-        add.setToolTip("Add an element")
+        add.setToolTip("Add")
         menu = QMenu(self)
-        for definition in all_types():
-            choice = menu.addAction(definition["label"])
-            choice.triggered.connect(lambda _, d=definition: self.add_element(d))
+        entry = menu.addAction("Modify existing object")
+        set_icon(entry, "modifing_existing_object")
+        entry.triggered.connect(lambda _: self.new_object())
         button = bar.widgetForAction(add)
         add.triggered.connect(
             lambda: menu.exec(button.mapToGlobal(button.rect().topRight())))
@@ -109,19 +110,32 @@ class Workspace(QMainWindow):
         """Show one card per element of the project."""
         self.cards.clear()
         for element in self.project.elements:
-            name = actor_label(element.actor).split(" (")[0]
-            count = len(element.changes)
-            word = "change" if count == 1 else "changes"
-            item = QListWidgetItem(f"{name}\n{element.type.title()} · {count} {word}")
-            item.setSizeHint(QSize(240, 80))
+            item = QListWidgetItem()
+            item.setSizeHint(CARD_SIZE)
             self.cards.addItem(item)
+            self.cards.setItemWidget(item, make_card(element))
 
-    def add_element(self, definition):
-        """Let the user choose an actor and add it to the project."""
-        name = pick_actor(self, definition)
-        if name and not self.project.find(definition["type"], name):
-            self.project.elements.append(Element(definition["type"], name))
+    def new_object(self):
+        """Open the "New object" tab, or show it if it is already open."""
+        for index in range(1, self.tabs.count()):
+            if self.tabs.widget(index).property("new"):
+                self.tabs.setCurrentIndex(index)
+                return
+        page = NewObjectPage(self.object_chosen)
+        page.setProperty("new", True)
+        self.tabs.setCurrentIndex(self.tabs.addTab(page, "New object"))
+
+    def object_chosen(self, definition, name):
+        """Replace the "New object" tab with the editor of the chosen actor."""
+        page = self.tabs.currentWidget()
+        self.tabs.removeTab(self.tabs.currentIndex())
+        page.deleteLater()
+        element = self.project.find(definition["type"], name)
+        if element is None:
+            element = Element(definition["type"], name)
+            self.project.elements.append(element)
             self.on_change()
+        self.open_element(self.cards.item(self.project.elements.index(element)))
 
     def open_element(self, item):
         """Open the tab of a card, or show it if it is already open."""
@@ -132,7 +146,7 @@ class Workspace(QMainWindow):
                 return
         page = build_editor(element, self.on_change)
         page.setProperty("actor", element.actor)
-        index = self.tabs.addTab(page, item.text().split("\n")[0])
+        index = self.tabs.addTab(page, actor_label(element.actor).split(" (")[0])
         self.tabs.setCurrentIndex(index)
 
     def open_map(self):

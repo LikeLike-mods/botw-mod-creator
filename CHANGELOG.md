@@ -1,3 +1,13 @@
+## 0.2.1 New cards and "Modify existing object" tab
+- Update `README.md`
+- Update `version.py`
+- Update `workspace.py`
+- Update `editor.py`: show the type of the object
+- Add `cards.py`: cards with the 3D model
+- Add `new_object.py`: choose a type, then an object
+- Delete `picker.py`
+- Update icons
+
 # 0.2.0 New Qt interface (PySide6), with my own icons and logo
 - Update `README.md`
 - Update `version.py`

@@ -6,6 +6,7 @@ Run it with ``python main.py``.
 """
 
 import sys
+import importlib
 
 from PySide6.QtWidgets import QApplication
 
@@ -17,7 +18,10 @@ from ui_qt.workspace import Workspace
 from botwlibs.data import game_paths
 
 if not game_paths.is_configured():
-    raise SystemExit("Set the folders first: run python main.py")
+    from ui.setup_dialog import run_setup
+    if not run_setup():
+        raise SystemExit
+    importlib.reload(game_paths)   # relit config.json avant d'importer le reste
 
 
 app = QApplication(sys.argv)

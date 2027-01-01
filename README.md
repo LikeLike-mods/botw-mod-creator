@@ -5,7 +5,7 @@ Breath of the Wild* (Wii U / Cemu) **without editing game files by hand**.
 
 Pick an item, change a few values, generate a mod, play.
 
-**Ver 0.1.2**
+**Ver 0.2.1**
 
 ## What you can edit
 
@@ -55,8 +55,9 @@ python main.py
 ```
 
 1. Create or open a project on the welcome screen.
-2. Click **Add**, choose a type, then double-click an item.
-3. Double-click its card and change the values (drops have their own tab).
+2. Click **Add**, then **Modify existing object**. Choose a type, then an object: its values
+   open in a tab (drops have their own sub-tab).
+3. Each modified object gets a card with its 3D model. Double-click a card to edit it again.
 4. Check everything with **Show changes**, cancel an item's changes with **Reset**,
    and save with **Ctrl+S**.
 5. Click **Generate mod**.
