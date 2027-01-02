@@ -10,7 +10,9 @@
 import json
 from pathlib import Path
 
-CONFIG_FILE = Path(__file__).resolve().parents[2] / "config.json"
+from ..app_dir import app_dir
+
+CONFIG_FILE = app_dir() / "config.json"
 
 def _read():
     try:

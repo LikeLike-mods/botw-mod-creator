@@ -10,8 +10,10 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from botwlibs.app_dir import app_dir
+
 # Dossier où sont sauvegardés les projets (à côté de core/)
-PROJECTS_DIR = Path(__file__).resolve().parent.parent / "projects"
+PROJECTS_DIR = app_dir() / "projects"
 
 
 @dataclass

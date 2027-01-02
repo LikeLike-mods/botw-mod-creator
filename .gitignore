@@ -2,7 +2,10 @@ sortie/
 explore_out/
 projects/
 dev tools/
+build/
+dist/
 /config.json
 __pycache__/
+*.spec
 *.pyc
 *.obj

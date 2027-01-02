@@ -1,3 +1,10 @@
+## 0.2.3 Uptate tool for a .exe file
+- Update `README.md`
+- Update `version.py`
+- Update `game_paths.py`
+- Update `project.py`
+- Add `app_dir.py` 
+
 ## 0.2.2 Explanations in "Understand" and Qt folders window
 - Update `README.md`
 - Update `version.py`
