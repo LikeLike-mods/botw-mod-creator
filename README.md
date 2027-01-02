@@ -5,7 +5,7 @@ Breath of the Wild* (Wii U / Cemu) **without editing game files by hand**.
 
 Pick an item, change a few values, generate a mod, play.
 
-**Ver 0.2.2**
+**Ver 0.2.3**
 
 ## What you can edit
 
@@ -30,8 +30,8 @@ inventory menus.
 
 ## Requirements
 
-- Python 3.10 or newer
-- `pip install PySide6 oead numpy moderngl`
+- Python 3.10 or newer (from source only)
+- `pip install PySide6 oead numpy moderngl` (from source only)
 - A GPU that supports OpenGL 3.3 for the 3D preview (without it, the tool shows no preview)
 - Your **own** dump of Breath of the Wild (Wii U) with the game and the update.
   **This tool does not include any game files.**
@@ -50,9 +50,17 @@ They are saved in `config.json`. You can change them later with **Game folders**
 
 ## Usage
 
+**Windows (easiest):** download the zip from the
+[Releases page](https://github.com/LikeLike-mods/botw-mod-creator/releases),
+unzip it and run `BOTWModCreator.exe`. Keep the `_internal` folder next to it.
+
+**From source:**
+
 ```
 python main.py
 ```
+
+Then:
 
 1. Create or open a project on the welcome screen.
 2. Click **Add**, then **Modify existing object**. Choose a type, then an object: its values
